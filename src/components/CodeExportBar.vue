@@ -49,6 +49,8 @@ onBeforeUnmount(() => window.removeEventListener('pointerdown', onOutside))
       <button
         type="button"
         class="flex cursor-pointer items-center gap-2 py-2.5 pr-3 pl-3.5 text-sm font-medium transition hover:bg-white/10"
+        :aria-label="`${t('code.copy')} (${activeMeta.label})`"
+        :title="t('code.copy')"
         @click="emit('copy')"
       >
         <svg
@@ -64,15 +66,23 @@ onBeforeUnmount(() => window.removeEventListener('pointerdown', onOutside))
           </g>
         </svg>
         <svg v-else width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="M8.5 8 4 12l4.5 4M15.5 8 20 12l-4.5 4M13.5 5.5l-3 13"
+          <rect
+            x="9"
+            y="9"
+            width="11"
+            height="11"
+            rx="2"
             stroke="currentColor"
-            stroke-width="1.75"
+            stroke-width="1.6"
+          />
+          <path
+            d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+            stroke="currentColor"
+            stroke-width="1.6"
             stroke-linecap="round"
-            stroke-linejoin="round"
           />
         </svg>
-        {{ copied ? t('code.copied') : `${t('code.copy')} · ${activeMeta.label}` }}
+        {{ copied ? t('code.copied') : activeMeta.label }}
       </button>
 
       <div class="w-px self-stretch bg-current opacity-25"></div>

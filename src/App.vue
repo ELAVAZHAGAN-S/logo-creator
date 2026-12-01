@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import BotTile from '@/components/BotTile.vue'
 import Customizer from '@/components/Customizer.vue'
 import BloubBot from '@/components/BloubBot.vue'
@@ -8,6 +8,7 @@ import CycleDialog from '@/components/CycleDialog.vue'
 import CodeDialog from '@/components/CodeDialog.vue'
 import CodeExportBar from '@/components/CodeExportBar.vue'
 import GifDialog from '@/components/GifDialog.vue'
+import PupilLogo from '@/components/PupilLogo.vue'
 import ShapeDialog from '@/components/ShapeDialog.vue'
 import ShapeImportDialog from '@/components/ShapeImportDialog.vue'
 import Settings from '@/components/Settings.vue'
@@ -453,6 +454,48 @@ watch(block, (i) => {
  */
 const nue = computed(() => intro.value && block.value < POSE_AT)
 
+const avatarEl = ref<HTMLElement | null>(null)
+const introDotEl = ref<HTMLElement | null>(null)
+const introStyle = ref<Record<string, string> | undefined>(undefined)
+
+function updateIntroTransform() {
+  if (!nue.value || !avatarEl.value || !introDotEl.value) {
+    introStyle.value = undefined
+    return
+  }
+  const dot = introDotEl.value.getBoundingClientRect()
+  const box = avatarEl.value.getBoundingClientRect()
+  if (!box.width || !dot.width) return
+  // Measure from the untransformed center (avatarEl may already have a transform)
+  const parent = avatarEl.value.parentElement?.getBoundingClientRect()
+  const cx = parent ? parent.left + parent.width / 2 : box.left + box.width / 2
+  const cy = parent ? parent.top + parent.height / 2 : box.top + box.height / 2
+  const baseWidth = avatarEl.value.offsetWidth || box.width
+  const dx = dot.left + dot.width / 2 - cx
+  const dy = dot.top + dot.height / 2 - cy
+  const scale = dot.width / baseWidth
+  introStyle.value = {
+    transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${scale.toFixed(4)})`
+  }
+}
+
+watch(nue, (on) => {
+  if (!on) {
+    introStyle.value = undefined
+    return
+  }
+  nextTick(updateIntroTransform)
+})
+
+onMounted(() => {
+  if (nue.value) nextTick(updateIntroTransform)
+  window.addEventListener('resize', updateIntroTransform)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', updateIntroTransform)
+})
+
 /**
  * Quel panneau est ouvert. Une seule colonne a une largeur a la fois, et tant que
  * la boule est seule aucune des deux : c'est en rendant sa largeur au panneau de
@@ -489,7 +532,7 @@ watch(expression, (v) => ecris('expression', v))
  * portent `app.name` et `app.title` dans les trois locales. La constante est donc
  * ecrite ici plutot que tiree de `t('app.name')`, qui n'a pas la meme casse.
  */
-const NOM = 'BLOUB'
+const NOM = 'PUPIL'
 
 /* ----------------------------------------------------------------- humeurs */
 
@@ -901,6 +944,15 @@ watch(
     <!-- titre de structure : la page n'affiche volontairement aucun titre, mais
          un document sans h1 n'est pas navigable au lecteur d'ecran -->
     <h1 class="sr-only">{{ t('app.name') }}</h1>
+    <button
+      v-if="!preview && !nue"
+      type="button"
+      class="fixed top-4 left-5 z-20 hidden cursor-pointer items-center rounded-xl px-1.5 py-1 transition hover:opacity-80 lg:flex"
+      :aria-label="t('app.name')"
+      @click="view = 'personnaliser'"
+    >
+      <PupilLogo :size="26" />
+    </button>
     <!-- Pendant l'arrivee la barre reste MONTEE — elle est `fixed`, la demonter
          ne libere aucune place — mais effacee et surtout inerte : sans ca elle
          resterait dans l'ordre de tabulation en etant invisible. `|| undefined`
@@ -917,6 +969,32 @@ watch(
       {{ t('preview.exit') }}
       <kbd class="rounded bg-black/5 px-1 py-0.5 text-[10px]">{{ t('preview.key') }}</kbd>
     </button>
+
+    <div
+      class="pointer-events-none fixed inset-0 z-10 flex items-center justify-center transition-opacity duration-500 select-none"
+      :class="nue ? 'opacity-100' : 'opacity-0'"
+      aria-hidden="true"
+    >
+      <span
+        class="inline-flex items-baseline leading-none tracking-[0.04em] text-[var(--ink)]"
+        style="
+          font-family: 'DynaPuff', system-ui, sans-serif;
+          font-weight: 700;
+          font-size: clamp(64px, 18vw, 240px);
+        "
+      >
+        <span>pup</span>
+        <span class="relative mx-[0.06em] inline-block">
+          <span>ı</span>
+          <span
+            ref="introDotEl"
+            class="pointer-events-none absolute left-1/2 -translate-x-1/2"
+            style="bottom: 0.64em; width: 0.36em; height: 0.36em"
+          />
+        </span>
+        <span>l</span>
+      </span>
+    </div>
 
     <!-- La place de la barre de montage n'est reservee QUE la ou elle existe.
          Reservee dans toutes les vues, elle amputait le panneau de droite de sa
@@ -987,6 +1065,7 @@ watch(
              barre de montage lui prend assez de place pour qu'un carre de 460
              deborde et fasse defiler la page -->
         <div
+          ref="avatarEl"
           class="avatar flex aspect-square w-full items-center justify-center"
           :class="[
             preview
@@ -995,6 +1074,7 @@ watch(
             nue && 'avatar--intro',
             view === 'reglages' && !preview && 'avatar--geant'
           ]"
+          :style="nue ? introStyle : undefined"
         >
           <BloubBot
             ref="bot"

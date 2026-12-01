@@ -155,6 +155,7 @@ body,
  * propriete, d'ou cette regle ecrite a la main plutot qu'en classes.
  */
 .wordmark {
+  font-family: 'DynaPuff', system-ui, sans-serif;
   /*
    * `absolute` dans `#app`, et non `fixed`. `#app` fait exactement la hauteur de
    * la fenetre, donc le bas est le meme — mais un element fixe est SORTI du
@@ -209,6 +210,7 @@ body,
 
 @starting-style {
   .wordmark {
+  font-family: 'DynaPuff', system-ui, sans-serif;
     opacity: 0;
   }
 }
@@ -237,6 +239,7 @@ body,
  */
 @media (width < 64rem) {
   .wordmark {
+  font-family: 'DynaPuff', system-ui, sans-serif;
     position: static;
     text-align: center;
     padding-right: 0;

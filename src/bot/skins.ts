@@ -103,20 +103,43 @@ const star = normalize(
   1.06
 )
 
-/** Coeur classique : courbe parametrique centree sur le corps. */
-const heart = normalize(
-  profileFromPolygon(
-    Array.from({ length: 120 }, (_, i) => {
-      const t = (i / 120) * Math.PI * 2
-      const x = 16 * Math.sin(t) ** 3
-      const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))
-      return { x, y: y - 1.5 }
-    }),
-    0,
-    0
-  ),
-  1.08
-)
+/** Coeur arrondi : contour externe exact de la silhouette fournie. */
+const heart = (() => {
+  const segs: Array<[number, number, number, number, number, number, boolean]> = [
+    [-6.823, -3.625, -14.633, -5.699, -22.954, -5.699, true],
+    [-14.66, 0, -27.832, 6.438, -36.526, 16.515, true],
+    [75.325, 20.815, 62.197, 14.378, 47.5, 14.378, false],
+    [-8.313, 0, -16.141, 2.068, -22.957, 5.699, true],
+    [9.913, 27.83, 0, 42.774, 0, 60.033, false],
+    [0, 4.944, 0.835, 9.639, 2.349, 14.082, true],
+    [8.125, 35.202, 60.155, 79.606, 81.733, 79.606, true],
+    [20.982, 0, 73.512, -44.404, 81.672, -79.606, true],
+    [1.514, -4.443, 2.346, -9.138, 2.346, -14.082, true],
+    [168.107, 42.774, 158.185, 27.83, 143.558, 20.077, false]
+  ]
+  const pts: Array<{ x: number; y: number }> = []
+  let x = 143.558
+  let y = 20.077
+  for (const [a, b, c, d, e, f, rel] of segs) {
+    const x1 = rel ? x + a : a
+    const y1 = rel ? y + b : b
+    const x2 = rel ? x + c : c
+    const y2 = rel ? y + d : d
+    const x3 = rel ? x + e : e
+    const y3 = rel ? y + f : f
+    for (let i = 0; i < 12; i++) {
+      const t = i / 12
+      const u = 1 - t
+      pts.push({
+        x: u ** 3 * x + 3 * u ** 2 * t * x1 + 3 * u * t ** 2 * x2 + t ** 3 * x3,
+        y: u ** 3 * y + 3 * u ** 2 * t * y1 + 3 * u * t ** 2 * y2 + t ** 3 * y3
+      })
+    }
+    x = x3
+    y = y3
+  }
+  return normalize(profileFromPolygon(pts, 84.05, 70), 1.08)
+})()
 
 /** Oeuf : plus etroit en haut, plus ample en bas. */
 const egg = normalize(

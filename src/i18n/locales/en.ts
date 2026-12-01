@@ -7,9 +7,9 @@ import type fr from './fr'
  */
 const en: typeof fr = {
   app: {
-    name: 'bloub',
-    title: 'bloub — animated SVG avatar',
-    botAria: 'Animated bloub avatar'
+    name: 'Pupil',
+    title: 'Pupil — animated SVG avatar',
+    botAria: 'Animated Pupil avatar'
   },
 
   gallery: {

@@ -5,9 +5,9 @@ import type fr from './fr'
  */
 const ta: typeof fr = {
   app: {
-    name: 'bloub',
-    title: 'bloub — அசைவூட்ட SVG அவதாரம்',
-    botAria: 'அசைவூட்ட bloub அவதாரம்'
+    name: 'Pupil',
+    title: 'Pupil — அசைவூட்ட SVG அவதாரம்',
+    botAria: 'அசைவூட்ட Pupil அவதாரம்'
   },
 
   gallery: {

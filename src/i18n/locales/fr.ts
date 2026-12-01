@@ -13,15 +13,9 @@
  */
 export default {
   app: {
-    /**
-     * Nom du produit. En minuscules dans les trois langues, ce n'est pas une
-     * coquille : les capitales de `NOM` (App.vue) sont un logotype, pas le nom.
-     * Un nom propre ne se traduit pas non plus. `title` sert de `document.title`.
-     * Voir aussi le <title> de index.html, qui est statique.
-     */
-    name: 'bloub',
-    title: 'bloub — avatar SVG animé',
-    botAria: 'Avatar bloub animé'
+    name: 'Pupil',
+    title: 'Pupil — avatar SVG animé',
+    botAria: 'Avatar Pupil animé'
   },
 
   gallery: {
