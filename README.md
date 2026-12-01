@@ -1,8 +1,11 @@
 # Pupil
 
-An SVG recreation of the x.ai bot avatar: **one filled black shape** that morphs
-between 14 states, **two white shapes** for the eyes that morph independently, on
-a plain background. No animation library.
+**Live:** [https://pupil.elavazhagan.me/](https://pupil.elavazhagan.me/)
+
+An interactive SVG bot & logo creator: **one filled shape** that morphs between 34
+animations, **two expressive eyes** that track the cursor and morph independently,
+custom image-to-shape import, and drop-in HTML, React & Vue code export. No animation
+library.
 
 ![The avatar going through idle, wink, orbit and burst](docs/demo.gif)
 
