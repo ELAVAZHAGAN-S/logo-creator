@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import AppTour from '@/components/AppTour.vue'
 import BotTile from '@/components/BotTile.vue'
 import Customizer from '@/components/Customizer.vue'
 import BloubBot from '@/components/BloubBot.vue'
@@ -486,6 +487,32 @@ watch(nue, (on) => {
   }
   nextTick(updateIntroTransform)
 })
+
+const tourOpen = ref(false)
+const tourWelcome = ref(true)
+watch(
+  nue,
+  (on) => {
+    if (!on && !lis('tourVu') && !preview.value) {
+      setTimeout(() => {
+        if (!nue.value && !lis('tourVu')) {
+          tourWelcome.value = true
+          tourOpen.value = true
+        }
+      }, 900)
+    }
+  },
+  { immediate: true }
+)
+
+function finishTour() {
+  ecris('tourVu', '1')
+}
+
+function startTour() {
+  tourWelcome.value = false
+  tourOpen.value = true
+}
 
 onMounted(() => {
   if (nue.value) nextTick(updateIntroTransform)
@@ -1046,7 +1073,7 @@ watch(
         class="panneau scene__gauche w-full lg:flex lg:h-[calc(100dvh_-_3rem_-_var(--timeline))] lg:w-80 lg:shrink-0 lg:flex-col lg:justify-center lg:self-start lg:-translate-y-12 lg:pl-14"
         :class="gauche ? 'panneau--ouvert max-lg:order-2' : 'max-lg:hidden'"
       >
-        <Settings />
+        <Settings @replay-tour="startTour" />
       </aside>
 
       <!-- scene. Sa hauteur ne doit pas dependre du panneau de droite : etiree
@@ -1127,7 +1154,7 @@ watch(
           :class="(nue || barreCachee) && 'barre-export--cachee'"
           :inert="nue || barreCachee"
         >
-          <ExportBar :etat="etatExport" @exporter="exporte" />
+          <ExportBar data-tour="export-bar" :etat="etatExport" @exporter="exporte" />
         </div>
 
         <div
@@ -1135,6 +1162,7 @@ watch(
           class="barre-export"
         >
           <CodeExportBar
+            data-tour="code-bar"
             :format="codeFormat"
             :copied="codeCopied"
             @copy="quickCopyCode"
@@ -1192,7 +1220,7 @@ watch(
         :class="droite ? 'panneau--ouvert max-lg:order-2' : 'max-lg:hidden'"
       >
         <!-- palette : une vignette s'ajoute a la fin du montage -->
-        <template v-if="view === 'animations'">
+        <div v-if="view === 'animations'" data-tour="anim-panel">
           <h2 class="text-sm font-semibold">{{ t('panel.animations') }}</h2>
           <div class="mt-2 grid grid-cols-4 gap-1.5">
             <BotTile
@@ -1210,7 +1238,7 @@ watch(
               @click="requestAddBlock(s.id)"
             />
           </div>
-        </template>
+        </div>
 
         <!-- personnalisation -->
         <template v-else>
@@ -1278,6 +1306,13 @@ watch(
       :eye-scale="eyeScale"
       :expression="expression"
       @add="saveCustomShape"
+    />
+
+    <AppTour
+      v-model:open="tourOpen"
+      v-model:view="view"
+      :show-welcome="tourWelcome"
+      @finish="finishTour"
     />
   </template>
 </template>

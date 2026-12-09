@@ -156,6 +156,7 @@ function onRemove() {
     Le filet du haut dit ou la page s'arrete de defiler.
   -->
   <div
+    data-tour="timeline"
     class="fixed inset-x-0 bottom-0 z-30 h-[var(--timeline)] px-6 pt-3 pb-5 max-lg:border-t max-lg:border-[var(--line)] max-lg:bg-[var(--paper)] max-lg:px-5 lg:right-[24.5rem] lg:left-[4.5rem]"
   >
     <!-- lecture : flottante au-dessus de la piste, au centre, le temps ecoule a

@@ -166,7 +166,66 @@ export default {
     credits: 'Créé avec ❤️ par {name}',
     creditsAria: 'Elavazhagan (elavazhagan.me), dans un nouvel onglet',
     github: 'Voir le projet sur GitHub',
-    githubAria: 'Le dépôt du projet sur GitHub, dans un nouvel onglet'
+    githubAria: 'Le dépôt du projet sur GitHub, dans un nouvel onglet',
+    replayTour: 'Lancer la visite guidée'
+  },
+
+  tour: {
+    welcomeTitle: 'Bienvenue sur Pupil !',
+    welcomeBody:
+      'Créez, animez et exportez votre propre mascotte interactive pour vos sites, apps et logos — sans effort.',
+    welcomeBullet1: '22+ formes, expressions et import de logo en SVG/PNG',
+    welcomeBullet2: '34 animations et éditeur de piste multi-formes (GIF / MP4)',
+    welcomeBullet3: 'Export de composant réactif au curseur (HTML, React, Vue)',
+    welcomeAsk: 'Voulez-vous suivre une visite interactive rapide ?',
+    startTour: 'Démarrer la visite',
+    noThanks: 'Plus tard',
+    tryIt: 'Essayez ici',
+    skip: 'Passer',
+    back: 'Précédent',
+    next: 'Suivant',
+    done: 'Terminer',
+    clickToContinue: 'Cliquez sur le bouton en surbrillance',
+    stepOf: 'Étape {current} sur {total}',
+    step1Title: '22+ formes et import d’image',
+    step1Body:
+      'Essayez de cliquer sur une forme ci-contre, ou sur + pour importer une image PNG, SVG ou JPG.',
+    step2Title: '16 expressions',
+    step2Body:
+      'Choisissez une humeur pour votre bot — chaque expression anime ses yeux en direct.',
+    step3Title: 'Couleur du corps',
+    step3Body:
+      'Choisissez une couleur prédéfinie ou cliquez sur + pour sélectionner n’importe quelle couleur.',
+    step4Title: 'Couleur des yeux',
+    step4Body:
+      'Gardez le contraste automatique ou choisissez une couleur d’yeux personnalisée via +.',
+    step5Title: 'Taille des yeux',
+    step5Body:
+      'Glissez le curseur pour redimensionner les yeux de 50 % à 180 % et réinitialisez en un clic.',
+    step6Title: 'Exporter votre bot',
+    step6Body:
+      'Plus tard, vous pourrez télécharger votre bot en PNG, SVG, SVG animé ou GIF, ou le copier.',
+    step7Title: 'Ouvrir les Animations',
+    step7Body:
+      'Cliquez sur l’icône Animations en surbrillance pour passer au studio d’animation.',
+    step8Title: '34 animations et blocs multi-formes',
+    step8Body:
+      'Essayez de cliquer sur une animation pour l’ajouter à la piste (certaines permettent de choisir une forme).',
+    step9Title: 'Éditeur de piste',
+    step9Body:
+      'Essayez de lire, parcourir la piste ou redimensionner les blocs en glissant leurs bords.',
+    step10Title: 'Ouvrir l’Export de Code',
+    step10Body:
+      'Cliquez sur l’icône Code (</>) en surbrillance pour passer à l’export de composant.',
+    step11Title: 'Composant réactif au curseur',
+    step11Body:
+      'Déplacez votre curseur sur la scène pour tester le suivi des yeux et changez de format (HTML, React, Vue).',
+    step12Title: 'Ouvrir les Réglages',
+    step12Body:
+      'Cliquez sur l’icône Réglages en surbrillance pour accéder aux langues et à cette visite.',
+    step13Title: 'Langue et visite guidée',
+    step13Body:
+      'Essayez de changer de langue à tout moment ou relancez cette visite guidée depuis ici.'
   },
 
   states: {

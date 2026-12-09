@@ -2,6 +2,8 @@
 import { computed } from 'vue'
 import { langue, LANGUES, t } from '@/i18n'
 
+const emit = defineEmits<{ replayTour: [] }>()
+
 /** Site et depot de l'auteur. */
 const PORTFOLIO = 'https://elavazhagan.me'
 const GITHUB = 'https://github.com/ELAVAZHAGAN-S/logo-creator'
@@ -42,7 +44,7 @@ function auClavier(event: KeyboardEvent, index: number) {
 </script>
 
 <template>
-  <div>
+  <div data-tour="settings">
     <h2 class="text-sm font-semibold">{{ t('settings.language') }}</h2>
 
     <!--
@@ -135,6 +137,24 @@ function auClavier(event: KeyboardEvent, index: number) {
         />
       </svg>
     </a>
+
+    <button
+      type="button"
+      class="mt-2.5 flex w-full cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-left text-xs font-medium text-[var(--ink)] transition hover:border-[var(--muted)]"
+      @click="emit('replayTour')"
+    >
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.35" />
+        <path
+          d="M6.5 6.25a1.5 1.5 0 1 1 2.2 1.33c-.45.25-.7.55-.7 1.04v.26"
+          stroke="currentColor"
+          stroke-width="1.35"
+          stroke-linecap="round"
+        />
+        <circle cx="8" cy="11.2" r="0.7" fill="currentColor" />
+      </svg>
+      <span class="flex-1">{{ t('settings.replayTour') }}</span>
+    </button>
 
     <p class="mt-4 text-xs text-[var(--muted)]">
       {{ credits.avant

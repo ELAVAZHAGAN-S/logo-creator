@@ -43,6 +43,7 @@ const muted = ref<ViewId | null>(null)
     les deux prenait 260 px sur 812.
   -->
   <nav
+    data-tour="rail"
     class="fixed top-3 left-1/2 z-20 -translate-x-1/2 rounded-2xl border border-[var(--line)] bg-white/85 p-1.5 shadow-sm backdrop-blur lg:top-1/2 lg:left-4 lg:translate-x-0 lg:-translate-y-1/2"
     :aria-label="t('rail.nav')"
   >
@@ -55,6 +56,7 @@ const muted = ref<ViewId | null>(null)
       >
         <button
           type="button"
+          :data-tour="`rail-${item.id}`"
           class="peer flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl transition"
           :class="
             view === item.id

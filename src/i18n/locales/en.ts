@@ -147,7 +147,66 @@ const en: typeof fr = {
     credits: 'Made with ❤️ by {name}',
     creditsAria: 'Elavazhagan (elavazhagan.me), in a new tab',
     github: 'View the project on GitHub',
-    githubAria: 'The project repository on GitHub, in a new tab'
+    githubAria: 'The project repository on GitHub, in a new tab',
+    replayTour: 'Start guided tour'
+  },
+
+  tour: {
+    welcomeTitle: 'Welcome to Pupil!',
+    welcomeBody:
+      'Design, animate, and export your own interactive mascot & brand bot for websites, apps, and logos — all in your browser.',
+    welcomeBullet1: '22+ shapes, expressions, custom colors & image-to-shape import',
+    welcomeBullet2: '34 animations & multi-shape timeline editor (PNG, SVG, GIF, MP4)',
+    welcomeBullet3: 'Live cursor-reactive component code (HTML, React, Vue + Tailwind)',
+    welcomeAsk: 'Would you like a quick interactive tour?',
+    startTour: 'Start tour',
+    noThanks: 'Skip for now',
+    tryIt: 'Try it',
+    skip: 'Skip',
+    back: 'Back',
+    next: 'Next',
+    done: 'Finish',
+    clickToContinue: 'Click the highlighted button',
+    stepOf: '{current} / {total}',
+    step1Title: '22+ Shapes & Image Import',
+    step1Body:
+      'Try clicking any shape here, or click + at the end to turn a PNG, SVG, or JPG image into a custom shape.',
+    step2Title: '16 Expressions',
+    step2Body:
+      'Try switching expressions — each one updates your bot’s eyes and mood live on the canvas.',
+    step3Title: 'Body Color',
+    step3Body:
+      'Pick any preset palette color or click + at the end to choose any custom color.',
+    step4Title: 'Eye Color',
+    step4Body:
+      'Keep Auto contrast or pick a custom eye color with + to match your brand.',
+    step5Title: 'Eye Size',
+    step5Body:
+      'Drag the slider to resize the eyes from 50% to 180%, or click Reset to return to 100%.',
+    step6Title: 'Export Image or Animation',
+    step6Body:
+      'Whenever you are ready, export your bot as PNG, SVG, animated SVG, or GIF, or copy it to your clipboard.',
+    step7Title: 'Open Animations',
+    step7Body:
+      'Click the highlighted Animations icon in the bar to switch to the Animation Studio.',
+    step8Title: '34 Animations & Multi-Shape Blocks',
+    step8Body:
+      'Try clicking any animation to add it to your timeline. Shape-based animations let you pick a shape per block.',
+    step9Title: 'Timeline Editor',
+    step9Body:
+      'Try playing, scrubbing, or dragging block edges to resize durations and manage saved cycles.',
+    step10Title: 'Open Component Code Export',
+    step10Body:
+      'Click the highlighted Code (</>) icon in the bar to switch to cursor-reactive component export.',
+    step11Title: 'Cursor-Reactive Component Export',
+    step11Body:
+      'Move your cursor around to test live eye tracking, or switch between HTML, React JSX/TSX, and Vue 3 + Tailwind.',
+    step12Title: 'Open Settings',
+    step12Body:
+      'Click the highlighted Settings icon in the bar to open language options and tour controls.',
+    step13Title: 'Language & Tour',
+    step13Body:
+      'Try switching between English, French, Chinese, and Tamil anytime, or replay this tour from here.'
   },
 
   states: {

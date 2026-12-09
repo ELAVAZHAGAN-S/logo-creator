@@ -20,7 +20,8 @@ const NOMS = [
   'couleurYeux',
   'tailleYeux',
   'expression',
-  'langue'
+  'langue',
+  'tourVu'
 ] as const
 
 export type NomStocke = (typeof NOMS)[number]

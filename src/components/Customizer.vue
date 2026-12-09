@@ -30,7 +30,8 @@ const PREVIEW_AT = 1
 
 <template>
   <div>
-    <h2 class="text-sm font-semibold">{{ t('panel.shape') }}</h2>
+    <div data-tour="shapes">
+      <h2 class="text-sm font-semibold">{{ t('panel.shape') }}</h2>
     <div class="mt-2 grid grid-cols-4 gap-1.5">
       <BotTile
         v-for="s in SHAPES"
@@ -111,8 +112,10 @@ const PREVIEW_AT = 1
         </svg>
       </button>
     </div>
+    </div>
 
-    <h2 class="mt-5 text-sm font-semibold">{{ t('panel.expression') }}</h2>
+    <div data-tour="expressions" class="mt-5">
+      <h2 class="text-sm font-semibold">{{ t('panel.expression') }}</h2>
     <div class="mt-2 grid grid-cols-4 gap-1.5">
       <BotTile
         v-for="e in EXPRESSIONS"
@@ -129,13 +132,20 @@ const PREVIEW_AT = 1
       />
     </div>
 
-    <h2 class="mt-5 text-sm font-semibold">{{ t('panel.color') }}</h2>
-    <ColorPicker v-model="color" />
+    </div>
 
-    <h2 class="mt-5 text-sm font-semibold">{{ t('panel.eyeColor') }}</h2>
-    <ColorPicker v-model="eyeColor" allow-auto />
+    <div data-tour="color" class="mt-5">
+      <h2 class="text-sm font-semibold">{{ t('panel.color') }}</h2>
+      <ColorPicker v-model="color" />
+    </div>
 
-    <div class="mt-5 flex items-center justify-between">
+    <div data-tour="eye-color" class="mt-5">
+      <h2 class="text-sm font-semibold">{{ t('panel.eyeColor') }}</h2>
+      <ColorPicker v-model="eyeColor" allow-auto />
+    </div>
+
+    <div data-tour="eye-size" class="mt-5">
+      <div class="flex items-center justify-between">
       <h2 class="text-sm font-semibold">{{ t('panel.eyeSize') }}</h2>
       <button
         v-if="eyeScale !== 1"
@@ -155,6 +165,7 @@ const PREVIEW_AT = 1
       step="0.05"
       :aria-label="t('panel.eyeSize')"
       class="mt-2 w-full cursor-pointer accent-[var(--ink)]"
-    />
+      />
+    </div>
   </div>
 </template>
