@@ -2,6 +2,7 @@
 import BotTile from '@/components/BotTile.vue'
 import ColorPicker from '@/components/ColorPicker.vue'
 import { EXPRESSIONS } from '@/bot/expressions'
+import { DEFAULT_DEPTH, MATERIALS, MAX_DEPTH, MIN_DEPTH, type MaterialId } from '@/bot/materials'
 import { SHAPES, type CustomShape } from '@/bot/skins'
 import { t } from '@/i18n'
 
@@ -20,6 +21,9 @@ const color = defineModel<string>('color', { required: true })
 const eyeColor = defineModel<string>('eyeColor', { required: true })
 const eyeScale = defineModel<number>('eyeScale', { required: true })
 const expression = defineModel<string>('expression', { required: true })
+const material = defineModel<MaterialId>('material', { required: true })
+const depth = defineModel<number>('depth', { required: true })
+const bgColor = defineModel<string>('bgColor', { required: true })
 
 /**
  * Les vignettes sont figees a la meme date que la pose de repos : elles montrent
@@ -43,6 +47,8 @@ const PREVIEW_AT = 1
         :eye-color="eyeColor"
         :eye-scale="eyeScale"
         :expression="expression"
+        :material="material"
+        :depth="depth"
         :frozen-at="PREVIEW_AT"
         @click="shape = s.id"
       />
@@ -56,6 +62,8 @@ const PREVIEW_AT = 1
           :color="color"
           :eye-color="eyeColor"
           :expression="expression"
+          :material="material"
+          :depth="depth"
           :frozen-at="PREVIEW_AT"
           @click="shape = cs.id"
         />
@@ -114,7 +122,52 @@ const PREVIEW_AT = 1
     </div>
     </div>
 
-    <div data-tour="expressions" class="mt-5">
+    <div data-tour="material" class="mt-5">
+      <h2 class="text-sm font-semibold">{{ t('panel.material') }}</h2>
+      <div class="mt-2 grid grid-cols-4 gap-1.5">
+        <BotTile
+          v-for="m in MATERIALS"
+          :key="m"
+          :label="t(`materials.${m}`)"
+          :selected="m === material"
+          :shape="shape"
+          :color="color"
+          :eye-color="eyeColor"
+          :eye-scale="eyeScale"
+          :expression="expression"
+          :material="m"
+          :depth="depth"
+          :frozen-at="PREVIEW_AT"
+          @click="material = m"
+        />
+      </div>
+    </div>
+
+    <div v-if="material !== 'flat'" class="mt-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold">{{ t('panel.depth') }}</h2>
+        <button
+          v-if="depth !== DEFAULT_DEPTH"
+          type="button"
+          class="cursor-pointer text-xs text-[var(--muted)] underline underline-offset-2 hover:text-[var(--ink)]"
+          @click="depth = DEFAULT_DEPTH"
+        >
+          {{ depth }} · {{ t('panel.resetRotation') }}
+        </button>
+        <span v-else class="text-xs tabular-nums text-[var(--muted)]">{{ depth }}</span>
+      </div>
+      <input
+        v-model.number="depth"
+        type="range"
+        :min="MIN_DEPTH"
+        :max="MAX_DEPTH"
+        step="1"
+        :aria-label="t('panel.depth')"
+        class="mt-2 w-full cursor-pointer accent-[var(--ink)]"
+      />
+    </div>
+
+    <div v-if="material === 'flat' || material === '3d'" data-tour="expressions" class="mt-5">
       <h2 class="text-sm font-semibold">{{ t('panel.expression') }}</h2>
     <div class="mt-2 grid grid-cols-4 gap-1.5">
       <BotTile
@@ -144,6 +197,21 @@ const PREVIEW_AT = 1
       <ColorPicker v-model="eyeColor" allow-auto />
     </div>
 
+    <div data-tour="bg-color" class="mt-5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold">{{ t('panel.bgColor') }}</h2>
+        <button
+          v-if="bgColor !== '#f9f9f9'"
+          type="button"
+          class="cursor-pointer text-xs text-[var(--muted)] underline underline-offset-2 hover:text-[var(--ink)]"
+          @click="bgColor = '#f9f9f9'"
+        >
+          {{ t('panel.resetRotation') }}
+        </button>
+      </div>
+      <ColorPicker v-model="bgColor" />
+    </div>
+
     <div data-tour="eye-size" class="mt-5">
       <div class="flex items-center justify-between">
       <h2 class="text-sm font-semibold">{{ t('panel.eyeSize') }}</h2>
@@ -157,14 +225,14 @@ const PREVIEW_AT = 1
       </button>
       <span v-else class="text-xs tabular-nums text-[var(--muted)]">100%</span>
     </div>
-    <input
-      v-model.number="eyeScale"
-      type="range"
-      min="0.5"
-      max="1.8"
-      step="0.05"
-      :aria-label="t('panel.eyeSize')"
-      class="mt-2 w-full cursor-pointer accent-[var(--ink)]"
+      <input
+        v-model.number="eyeScale"
+        type="range"
+        min="0.5"
+        max="1.8"
+        step="0.05"
+        :aria-label="t('panel.eyeSize')"
+        class="mt-2 w-full cursor-pointer accent-[var(--ink)]"
       />
     </div>
   </div>

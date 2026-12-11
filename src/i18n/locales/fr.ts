@@ -42,7 +42,12 @@ export default {
     color: 'Couleur',
     eyeColor: 'Couleur des yeux',
     eyeColorAuto: 'Par défaut (fond)',
+    bgColor: 'Couleur de fond',
     eyeSize: 'Taille des yeux',
+    material: 'Matériau',
+    depth: 'Profondeur 3D',
+    rotation: 'Angle 3D',
+    resetRotation: 'Réinitialiser',
     customColor: 'Couleur personnalisée',
     chooseShape: 'Choisir une forme',
     chooseShapeDetail: 'Cette animation utilisera la forme sélectionnée.',
@@ -190,6 +195,9 @@ export default {
     step1Title: '22+ formes et import d’image',
     step1Body:
       'Essayez de cliquer sur une forme ci-contre, ou sur + pour importer une image PNG, SVG ou JPG.',
+    stepMaterialTitle: 'Matériaux & profondeur 3D',
+    stepMaterialBody:
+      'Passez entre les rendus Plat, 3D, Verre et Peluche. Glissez directement sur le bot 3D pour le faire pivoter.',
     step2Title: '16 expressions',
     step2Body:
       'Choisissez une humeur pour votre bot — chaque expression anime ses yeux en direct.',
@@ -199,6 +207,9 @@ export default {
     step4Title: 'Couleur des yeux',
     step4Body:
       'Gardez le contraste automatique ou choisissez une couleur d’yeux personnalisée via +.',
+    stepBgColorTitle: 'Couleur de fond',
+    stepBgColorBody:
+      'Changez la couleur de fond du site pour tester votre bot sur fond clair ou sombre.',
     step5Title: 'Taille des yeux',
     step5Body:
       'Glissez le curseur pour redimensionner les yeux de 50 % à 180 % et réinitialisez en un clic.',
@@ -306,6 +317,12 @@ export default {
     gris: 'Gris'
   },
 
+  materials: {
+    flat: 'Plat',
+    '3d': '3D',
+    glass: 'Verre',
+    fluffy: 'Peluche'
+  },
   expressions: {
     neutre: 'Neutre',
     attentif: 'Attentif',

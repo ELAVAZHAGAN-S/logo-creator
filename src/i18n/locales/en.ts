@@ -31,7 +31,12 @@ const en: typeof fr = {
     color: 'Colour',
     eyeColor: 'Eye colour',
     eyeColorAuto: 'Default (background)',
+    bgColor: 'Background colour',
     eyeSize: 'Eye size',
+    material: 'Material',
+    depth: '3D Depth',
+    rotation: '3D Angle',
+    resetRotation: 'Reset',
     customColor: 'Custom colour',
     chooseShape: 'Choose a shape',
     chooseShapeDetail: 'This animation will use the selected shape.',
@@ -171,6 +176,9 @@ const en: typeof fr = {
     step1Title: '22+ Shapes & Image Import',
     step1Body:
       'Try clicking any shape here, or click + at the end to turn a PNG, SVG, or JPG image into a custom shape.',
+    stepMaterialTitle: 'Materials & 3D Depth',
+    stepMaterialBody:
+      'Switch between Flat, 3D, Glass, and Fluffy finishes. Drag directly on the 3D bot to rotate it and adjust depth.',
     step2Title: '16 Expressions',
     step2Body:
       'Try switching expressions — each one updates your bot’s eyes and mood live on the canvas.',
@@ -180,6 +188,9 @@ const en: typeof fr = {
     step4Title: 'Eye Color',
     step4Body:
       'Keep Auto contrast or pick a custom eye color with + to match your brand.',
+    stepBgColorTitle: 'Background Color',
+    stepBgColorBody:
+      'Change the entire site background color to preview your bot on light or dark themes.',
     step5Title: 'Eye Size',
     step5Body:
       'Drag the slider to resize the eyes from 50% to 180%, or click Reset to return to 100%.',
@@ -287,6 +298,12 @@ const en: typeof fr = {
     gris: 'Grey'
   },
 
+  materials: {
+    flat: 'Flat',
+    '3d': '3D',
+    glass: 'Glass',
+    fluffy: 'Fluffy'
+  },
   expressions: {
     neutre: 'Neutral',
     attentif: 'Attentive',

@@ -15,9 +15,11 @@ interface TourStep {
 
 const STEPS: TourStep[] = [
   { target: 'shapes', view: 'personnaliser', tryIt: true, titleKey: 'tour.step1Title', bodyKey: 'tour.step1Body' },
+  { target: 'material', view: 'personnaliser', tryIt: true, titleKey: 'tour.stepMaterialTitle', bodyKey: 'tour.stepMaterialBody' },
   { target: 'expressions', view: 'personnaliser', tryIt: true, titleKey: 'tour.step2Title', bodyKey: 'tour.step2Body' },
   { target: 'color', view: 'personnaliser', tryIt: true, titleKey: 'tour.step3Title', bodyKey: 'tour.step3Body' },
   { target: 'eye-color', view: 'personnaliser', tryIt: true, titleKey: 'tour.step4Title', bodyKey: 'tour.step4Body' },
+  { target: 'bg-color', view: 'personnaliser', tryIt: true, titleKey: 'tour.stepBgColorTitle', bodyKey: 'tour.stepBgColorBody' },
   { target: 'eye-size', view: 'personnaliser', tryIt: true, titleKey: 'tour.step5Title', bodyKey: 'tour.step5Body' },
   { target: 'export-bar', view: 'personnaliser', titleKey: 'tour.step6Title', bodyKey: 'tour.step6Body' },
   {

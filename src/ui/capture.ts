@@ -13,6 +13,7 @@
 import { createApp, h, nextTick, ref } from 'vue'
 import BloubBot from '@/components/BloubBot.vue'
 import type { Block } from '@/bot/cycles'
+import type { MaterialId } from '@/bot/materials'
 import { gifAnime, gifIndexe, indexe, nouvellePalette, recense, svgAnime } from './anime'
 import { arrete, DEMI_ECRAN, sansCommentaires, viewBoxExport } from './export'
 
@@ -49,7 +50,8 @@ async function dessine(
   markup: string,
   taille: number,
   canvas: HTMLCanvasElement,
-  fond: string | null = null
+  fond: string | null = null,
+  studioCanvas: HTMLCanvasElement | null = null
 ) {
   const url = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml' }))
   try {
@@ -70,6 +72,9 @@ async function dessine(
       ctx.fillStyle = fond
       ctx.fillRect(0, 0, taille, taille)
     }
+    if (studioCanvas && studioCanvas.width > 0 && studioCanvas.height > 0) {
+      ctx.drawImage(studioCanvas, 0, 0, taille, taille)
+    }
     ctx.drawImage(img, 0, 0, taille, taille)
     return ctx
   } finally {
@@ -78,9 +83,13 @@ async function dessine(
 }
 
 /** Rasterise un SVG en PNG. Le PNG est sans perte, il n'a pas de qualite a regler. */
-export async function versPng(markup: string, taille: number): Promise<Blob> {
+export async function versPng(
+  markup: string,
+  taille: number,
+  studioCanvas: HTMLCanvasElement | null = null
+): Promise<Blob> {
   const canvas = document.createElement('canvas')
-  await dessine(markup, taille, canvas)
+  await dessine(markup, taille, canvas, null, studioCanvas)
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('encodage png impossible'))),
@@ -163,7 +172,13 @@ export async function cycleVersMp4(
       Math.round(1 / pas),
       async (i) => {
         const svg = await lecteur.rendre(i * pas)
-        await dessine(svgAutonome(svg, taille, viewBoxExport(DEMI_ECRAN)), taille, canvas, fond)
+        await dessine(
+          svgAutonome(svg, taille, viewBoxExport(DEMI_ECRAN)),
+          taille,
+          canvas,
+          fond,
+          lecteur.canvas()
+        )
       },
       avance,
       signal
@@ -215,7 +230,13 @@ export async function cycleVersGif(
       // images, et l'abandon ne doit pas attendre la fin d'une passe
       arrete(signal)
       const svg = await lecteur.rendre(i * pas)
-      const ctx = await dessine(svgAutonome(svg, taille, vue), taille, canvas, fond)
+      const ctx = await dessine(
+        svgAutonome(svg, taille, vue),
+        taille,
+        canvas,
+        fond,
+        lecteur.canvas()
+      )
       lis(i, ctx.getImageData(0, 0, taille, taille).data)
     }
   }
@@ -248,6 +269,10 @@ export interface ReglagesBot {
   eyeColor?: string
   eyeScale?: number
   expression: string
+  material?: MaterialId
+  depth?: number
+  yaw?: number
+  pitch?: number
 }
 
 /**
@@ -268,7 +293,11 @@ export async function sequenceDuBot<T>(
   taille: number,
   nombre: number,
   pas: number,
-  lis: (svg: SVGSVGElement, index: number) => T | Promise<T>,
+  lis: (
+    svg: SVGSVGElement,
+    index: number,
+    studioCanvas: HTMLCanvasElement | null
+  ) => T | Promise<T>,
   /**
    * Couleur des yeux. Ce sont des TROUS remplis de cette teinte, donc sur un
    * export a fond plein elle doit valoir exactement celle du fond — sinon
@@ -296,7 +325,8 @@ export async function sequenceDuBot<T>(
       await nextTick()
       const svg = hote.querySelector('svg')
       if (!svg) throw new Error('bot hors ecran non rendu')
-      out.push(await lis(svg, i))
+      const studioCanvas = hote.querySelector('canvas')
+      out.push(await lis(svg, i, studioCanvas))
     }
     return out
   } finally {
@@ -320,6 +350,7 @@ export async function sequenceDuBot<T>(
 export interface LecteurHorsEcran {
   /** Rend l'instant `t` du cycle et renvoie le SVG a lire. */
   rendre: (t: number) => Promise<SVGSVGElement>
+  canvas: () => HTMLCanvasElement | null
   ferme: () => void
 }
 
@@ -371,6 +402,7 @@ export async function ouvreCycle(
       await nextTick()
       return svg
     },
+    canvas: () => hote.querySelector('canvas'),
     ferme: () => {
       app.unmount()
       hote.remove()
@@ -433,8 +465,8 @@ export async function versGifAnime(
     taille,
     nombre,
     pas,
-    async (svg) => {
-      const ctx = await dessine(svgAutonome(svg, taille), taille, canvas, fond)
+    async (svg, _i, studioCanvas) => {
+      const ctx = await dessine(svgAutonome(svg, taille), taille, canvas, fond, studioCanvas)
       return ctx.getImageData(0, 0, taille, taille).data
     },
     // les yeux prennent la teinte du fond pour s'y fondre exactement

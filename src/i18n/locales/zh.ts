@@ -36,7 +36,12 @@ const zh: typeof fr = {
     color: '颜色',
     eyeColor: '眼睛颜色',
     eyeColorAuto: '默认（背景）',
+    bgColor: '背景颜色',
     eyeSize: '眼睛大小',
+    material: '材质',
+    depth: '3D 深度',
+    rotation: '3D 角度',
+    resetRotation: '重置',
     customColor: '自定义颜色',
     chooseShape: '选择形状',
     chooseShapeDetail: '此动画将使用所选形状。',
@@ -173,12 +178,16 @@ const zh: typeof fr = {
     stepOf: '第 {current} / {total} 步',
     step1Title: '22+ 种形状与图片导入',
     step1Body: '点击任意形状试用，或点击末尾的 + 将 PNG、SVG、JPG 图片轮廓转为自定义形状。',
+    stepMaterialTitle: '材质与 3D 深度',
+    stepMaterialBody: '在扁平、3D、玻璃和毛绒材质之间切换。直接在 3D 机器人上拖动即可旋转角度。',
     step2Title: '16 种表情',
     step2Body: '尝试切换不同表情，画布上的机器人会实时呈现对应神态。',
     step3Title: '身体颜色',
     step3Body: '选择预设颜色，或点击末尾的 + 使用取色器挑选任意颜色。',
     step4Title: '眼睛颜色',
     step4Body: '保持自动对比色，或点击 + 自定义任意眼睛颜色。',
+    stepBgColorTitle: '背景颜色',
+    stepBgColorBody: '更改整个网站的背景颜色，在浅色或深色主题下预览您的机器人。',
     step5Title: '眼睛大小',
     step5Body: '拖动滑块在 50% 到 180% 之间调整眼睛大小，可随时一键重置。',
     step6Title: '导出图片或动画',
@@ -277,6 +286,12 @@ const zh: typeof fr = {
     gris: '灰色'
   },
 
+  materials: {
+    flat: '扁平',
+    '3d': '3D',
+    glass: '玻璃',
+    fluffy: '毛绒'
+  },
   expressions: {
     neutre: '平静',
     attentif: '专注',

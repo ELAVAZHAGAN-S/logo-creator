@@ -3,6 +3,43 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] — 2026-12-12 (Elavazhagan — https://elavazhagan.me)
+
+### Added
+
+- **3D, Glass & Fluffy materials (`studio3d`, `studio3dAdapter.ts`, `materials.ts`).**
+  Integrated `open-bot-avatar`'s volumetric 3D stacked-slice renderer and WebGL2
+  `glass` and `fluffy` shaders into `BloubBot.vue` and `BotTile.vue`, supporting all 22
+  built-in shapes and custom imported shapes.
+- **Direct 3D canvas rotation & depth control (`Customizer.vue`, `BloubBot.vue`).**
+  Added **Material** (`Flat`, `3D`, `Glass`, `Fluffy`) and **3D Depth** (`0`–`14` with
+  reset to `6`) in the Customise panel, plus direct pointer/touch drag-to-rotate on the
+  3D canvas with double-click and stage **Reset** pill.
+- **Dynamic 3D eye expressions.** Rendered Pupil's 16 live eye expressions, blinking,
+  and gaze tracking directly onto the rotated 3D face in `3D` mode (expressions are
+  hidden for `Glass` and `Fluffy`).
+- **Website background colour picker (`bgColor`, `fond`).** Added a **Background colour**
+  picker below **Eye colour** that updates `--paper` across the entire site, adapts
+  `--ink`, `--muted`, and `--line` automatically for dark backgrounds, and persists
+  the choice in `localStorage`.
+- **3D & Material code/image export (`codeExport.ts`, `capture.ts`).** Updated HTML,
+  React JSX/TSX, and Vue 3 exports to emit `open-bot-avatar/dom` (`mountAvatar` +
+  `glass`/`fluffy` imports, `depth`, `view`, `mood`, and converted `AvatarDefinition`),
+  and updated PNG/GIF/MP4 capture to composite the 3D/WebGL2 canvas.
+- **Guided tour updates (`AppTour.vue`, `en`/`fr`/`ta`/`zh` locales).** Added
+  **Materials & 3D Depth** and **Background Color** steps to the interactive tour.
+
+### Changed
+
+- **Right panel layout & scrollbar (`Customizer.vue`, `styles.css`).** Moved the
+  **Material** section above **Expression**, kept the **Animations** view always in
+  `flat` mode, and pushed the right-panel scrollbar into the outer gutter (`scrollbar-gutter: stable`).
+
+### Fixed
+
+- **Pupil logo & intro ball alignment (`PupilLogo.vue`, `App.vue`).** Centered the bot
+  ball directly above the `ı` stem in both the header logo and initial intro animation.
+
 ## [0.3.0] — 2026-12-01 (Elavazhagan — https://elavazhagan.me)
 
 ### Added

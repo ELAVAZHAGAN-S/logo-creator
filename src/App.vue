@@ -63,12 +63,20 @@ import {
 } from '@/bot/cycles'
 import { DEFAULT_EXPRESSION, EXPRESSION_BY_ID } from '@/bot/expressions'
 import {
+  DEFAULT_DEPTH,
+  DEFAULT_MATERIAL,
+  clampDepth,
+  isValidMaterial,
+  type MaterialId
+} from '@/bot/materials'
+import {
   DEFAULT_COLOR,
   DEFAULT_EYE_COLOR,
   DEFAULT_SHAPE,
   isKnownShape,
   isValidColor,
   isValidEyeColor,
+  resolveColor,
   type CustomShape
 } from '@/bot/skins'
 import { POSES, SEQUENCE, STATE_BY_ID, STATES, type StateId } from '@/bot/states'
@@ -545,12 +553,53 @@ const eyeScale = ref(
 const expression = ref(
   stored('expression', DEFAULT_EXPRESSION, (v) => EXPRESSION_BY_ID.has(v))
 )
+const material = ref<MaterialId>(
+  stored('materiau', DEFAULT_MATERIAL, isValidMaterial) as MaterialId
+)
+const storedDepth = Number(lis('profondeur'))
+const depth = ref<number>(
+  lis('profondeur') !== null && Number.isFinite(storedDepth)
+    ? clampDepth(storedDepth)
+    : DEFAULT_DEPTH
+)
+const yaw = ref(0)
+const pitch = ref(0)
+const bgColor = ref(stored('fond', '#f9f9f9', (v) => v === '#f9f9f9' || isValidColor(v)))
+const resolvedBgColor = computed(() =>
+  bgColor.value === '#f9f9f9' ? '#f9f9f9' : resolveColor(bgColor.value)
+)
+
+watch(
+  resolvedBgColor,
+  (hex) => {
+    if (typeof document === 'undefined') return
+    const root = document.documentElement.style
+    root.setProperty('--paper', hex)
+    const r = parseInt(hex.slice(1, 3), 16)
+    const g = parseInt(hex.slice(3, 5), 16)
+    const b = parseInt(hex.slice(5, 7), 16)
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+    if (lum < 0.45) {
+      root.setProperty('--ink', '#f1f3f9')
+      root.setProperty('--muted', '#9ca3b8')
+      root.setProperty('--line', '#2d3348')
+    } else {
+      root.setProperty('--ink', '#17203a')
+      root.setProperty('--muted', '#6e7382')
+      root.setProperty('--line', '#e3e5ea')
+    }
+  },
+  { immediate: true }
+)
 
 watch(shape, (v) => ecris('forme', v))
 watch(color, (v) => ecris('couleur', v))
 watch(eyeColor, (v) => ecris('couleurYeux', v))
 watch(eyeScale, (v) => ecris('tailleYeux', String(v)))
 watch(expression, (v) => ecris('expression', v))
+watch(material, (v) => ecris('materiau', v))
+watch(depth, (v) => ecris('profondeur', String(v)))
+watch(bgColor, (v) => ecris('fond', v))
 
 /**
  * Nom du produit, en capitales pour le grand mot du pied de page. PAS traduit —
@@ -760,7 +809,8 @@ async function exporteCycle() {
     color: color.value,
     eyeColor: eyeColor.value,
     eyeScale: eyeScale.value,
-    expression: expression.value
+    expression: expression.value,
+    material: 'flat' as const
   }
   const suit = (fait: number, total: number) => (avancementCycle.value = fait / total)
 
@@ -829,6 +879,10 @@ async function quickCopyCode() {
       eyeColor: eyeColor.value,
       eyeScale: eyeScale.value,
       expression: expression.value,
+      material: material.value,
+      depth: depth.value,
+      yaw: yaw.value,
+      pitch: pitch.value,
       followCursor: true,
       autoBlink: true,
       idleBreath: true
@@ -865,7 +919,8 @@ async function exporte(id: ActionId, confirme = false) {
     return
   }
   const action = ACTION_BY_ID.get(id)
-  const svg = bot.value?.$el as SVGSVGElement | null | undefined
+  const svg = bot.value?.getSvg?.() ?? (bot.value?.$el as SVGSVGElement | null | undefined)
+  const studioCanvas = bot.value?.getCanvas?.() ?? null
   if (!action || !svg) return
 
   clearTimeout(confirmation)
@@ -877,22 +932,30 @@ async function exporte(id: ActionId, confirme = false) {
       // L'animation ne part PAS du SVG affiche : elle est rejouee depuis le debut
       // sur une instance hors ecran. Cf. `sequenceDuBot`.
       const reglages = {
-    shape: shape.value,
-    color: color.value,
-    eyeColor: eyeColor.value,
-    eyeScale: eyeScale.value,
-    expression: expression.value
-  }
+        shape: shape.value,
+        color: color.value,
+        eyeColor: eyeColor.value,
+        eyeScale: eyeScale.value,
+        expression: expression.value,
+        material: material.value,
+        depth: depth.value,
+        yaw: yaw.value,
+        pitch: pitch.value
+      }
       telecharge(await versSvgAnime(reglages, action.taille, ANIM_IMAGES, ANIM_PAS), nom())
       etatExport.value = 'exporte'
     } else if (action.mode === 'gif') {
       const reglages = {
-    shape: shape.value,
-    color: color.value,
-    eyeColor: eyeColor.value,
-    eyeScale: eyeScale.value,
-    expression: expression.value
-  }
+        shape: shape.value,
+        color: color.value,
+        eyeColor: eyeColor.value,
+        eyeScale: eyeScale.value,
+        expression: expression.value,
+        material: material.value,
+        depth: depth.value,
+        yaw: yaw.value,
+        pitch: pitch.value
+      }
       const fond = couleurDeFond(fondGif.value)
       telecharge(await versGifAnime(reglages, action.taille, GIF_IMAGES, GIF_PAS, fond), nom())
       etatExport.value = 'exporte'
@@ -900,7 +963,7 @@ async function exporte(id: ActionId, confirme = false) {
       const markup = svgAutonome(svg, action.taille)
       if (action.mode === 'copieImage') {
         // Le blob part en PROMESSE et non attendu ici : cf. `copie` dans capture.ts.
-        await copie(versPng(markup, action.taille))
+        await copie(versPng(markup, action.taille, studioCanvas))
         etatExport.value = 'copie'
       } else if (action.mode === 'copieTexte') {
         await copieTexte(markup)
@@ -909,7 +972,7 @@ async function exporte(id: ActionId, confirme = false) {
         const fichier =
           action.extension === 'svg'
             ? new Blob([markup], { type: 'image/svg+xml' })
-            : await versPng(markup, action.taille)
+            : await versPng(markup, action.taille, studioCanvas)
         telecharge(fichier, nom())
         etatExport.value = 'exporte'
       }
@@ -1015,7 +1078,7 @@ watch(
           <span>ı</span>
           <span
             ref="introDotEl"
-            class="pointer-events-none absolute left-1/2 -translate-x-1/2"
+            class="pointer-events-none absolute left-[45%] -translate-x-1/2"
             style="bottom: 0.64em; width: 0.36em; height: 0.36em"
           />
         </span>
@@ -1110,6 +1173,8 @@ watch(
             v-model:block="block"
             v-model:elapsed="elapsed"
             v-model:playing="playing"
+            v-model:yaw="yaw"
+            v-model:pitch="pitch"
             :cycle="played"
             :size="preview ? 560 : 440"
             :shape="forme"
@@ -1118,10 +1183,22 @@ watch(
             :eye-color="eyeColor"
             :eye-scale="eyeScale"
             :expression="humeur ?? expression"
+            :material="view === 'animations' ? 'flat' : material"
+            :depth="depth"
+            :paper="resolvedBgColor"
+            :interactive3d="!preview && view !== 'animations'"
             :follow="view === 'reglages' || view === 'code'"
             :follow-center="view === 'code'"
             :gaze="intro ? INTRO_GAZE : null"
           />
+          <button
+            v-if="view !== 'animations' && material !== 'flat' && !preview && (Math.abs(yaw) > 0.01 || Math.abs(pitch) > 0.01)"
+            type="button"
+            class="mt-2 flex cursor-pointer items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--paper)]/90 px-3 py-1 text-xs text-[var(--muted)] shadow-sm transition hover:border-[var(--ink)] hover:text-[var(--ink)]"
+            @click="yaw = 0; pitch = 0"
+          >
+            {{ t('panel.resetRotation') }}
+          </button>
         </div>
 
         <!--
@@ -1208,6 +1285,10 @@ watch(
           :eye-color="eyeColor"
           :eye-scale="eyeScale"
           :expression="expression"
+          :material="material"
+          :depth="depth"
+          :yaw="yaw"
+          :pitch="pitch"
         />
       </main>
 
@@ -1248,6 +1329,9 @@ watch(
             v-model:eye-color="eyeColor"
             v-model:eye-scale="eyeScale"
             v-model:expression="expression"
+            v-model:material="material"
+            v-model:depth="depth"
+            v-model:bg-color="bgColor"
             :custom-shapes="customShapes"
             @import-shape="openImportShape"
             @edit-shape="openEditShape"

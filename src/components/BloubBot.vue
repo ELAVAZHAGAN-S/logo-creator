@@ -2,6 +2,14 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef, watch } from 'vue'
 import { NOTIF_BLUE } from '@/bot/decor'
 import { BotEngine, type BotFrame } from '@/bot/engine'
+import { DEFAULT_DEPTH, DEFAULT_MATERIAL, type MaterialId } from '@/bot/materials'
+import {
+  buildStudio3dDefinition,
+  mountCanvas,
+  releaseCanvas,
+  renderStudio3dToSurface,
+  type CanvasSurface
+} from '@/bot/studio3dAdapter'
 import { clamp, easings } from '@/bot/math'
 import { t } from '@/i18n'
 import { lookTarget, TURN_TIME, type GazeScript } from '@/ui/gaze'
@@ -36,6 +44,16 @@ const props = withDefaults(
     eyeScale?: number
     /** identifiant d'expression de repos du personnalisateur */
     expression?: string
+    /** finition de surface (flat, 3d, glass, fluffy) */
+    material?: MaterialId
+    /** profondeur 3D (0 a 14) pour les materiaux 3d, glass et fluffy */
+    depth?: number
+    /** rotation 3D horizontale (radians) */
+    yaw?: number
+    /** rotation 3D verticale (radians) */
+    pitch?: number
+    /** autoriser la rotation 3D par glisser sur le bot */
+    interactive3d?: boolean
     /** couleur du fond, utilisee pour la brume de profondeur des particules */
     paper?: string
     /**
@@ -73,6 +91,11 @@ const props = withDefaults(
     eyeColor: DEFAULT_EYE_COLOR,
     eyeScale: 1,
     expression: DEFAULT_EXPRESSION,
+    material: DEFAULT_MATERIAL,
+    depth: DEFAULT_DEPTH,
+    yaw: 0,
+    pitch: 0,
+    interactive3d: false,
     paper: '#f9f9f9',
     frozenAt: undefined,
     cycle: () => defaultCycle().blocks,
@@ -93,6 +116,11 @@ const state = defineModel<StateId>('state', { default: 'idle' })
 const playing = defineModel<boolean>('playing', { default: false })
 /** Temps ecoule dans le bloc courant, pour la tete de lecture de la timeline. */
 const elapsed = defineModel<number>('elapsed', { default: 0 })
+
+const emit = defineEmits<{
+  'update:yaw': [value: number]
+  'update:pitch': [value: number]
+}>()
 
 // Le repere vient de `src/bot/` : c'est lui qui definit ce que le moteur rend, le
 // composant n'en est qu'un client. Les noms courts restent, ils sont partout dans le
@@ -215,13 +243,100 @@ function rendAt(t: number) {
   }
   frame.value = engine.sample(t)
   triggerRef(frame)
+  syncStudio3d(t)
 }
 
-defineExpose({ seek, rendAt })
+defineExpose({ seek, rendAt, getSvg: () => svg.value, getCanvas: () => surface?.canvas ?? null })
 
 /* ------------------------------------------------------- regard qui suit */
 
 const svg = ref<SVGSVGElement | null>(null)
+const studioHost = ref<HTMLDivElement | null>(null)
+const useStudio3d = computed(() => props.material !== 'flat')
+let surface: CanvasSurface | null = null
+let mountedSurfaceKey = ''
+let lastGaze: { x: number; y: number; weight: number } | undefined
+
+function teardownStudio3d() {
+  if (surface) {
+    releaseCanvas(surface)
+    surface = null
+  }
+  mountedSurfaceKey = ''
+  studioHost.value?.replaceChildren()
+}
+
+function syncStudio3d(timeOverride?: number) {
+  if (!useStudio3d.value || !studioHost.value) {
+    teardownStudio3d()
+    return
+  }
+  const f = frame.value
+  if (!f.bodyPath || f.bodyAlpha <= 0.001) {
+    if (surface) surface.canvas.style.opacity = '0'
+    return
+  }
+
+  const def = buildStudio3dDefinition({
+    id: props.shape,
+    name: props.shape,
+    bodyPath: f.bodyPath,
+    eyeScale: props.eyeScale
+  })
+  const surfaceKey = `${def.id}|${def.body.path}|${def.eyes.scale}|${props.depth}`
+  if (!surface || mountedSurfaceKey !== surfaceKey) {
+    if (surface) releaseCanvas(surface)
+    surface = mountCanvas(studioHost.value, surfaceKey, def, props.depth)
+    mountedSurfaceKey = surfaceKey
+  }
+
+  surface.canvas.style.opacity = String(f.bodyAlpha)
+  const sampleTime = timeOverride ?? (props.frozenAt !== undefined ? props.frozenAt : clock)
+  renderStudio3dToSurface(surface, {
+    definition: def,
+    size: props.size,
+    color: ink.value,
+    eyeColor: eyeFill.value,
+    material: props.material,
+    depth: props.depth,
+    yaw: props.yaw,
+    pitch: props.pitch,
+    time: sampleTime,
+    expression: props.expression,
+    pupilEyes: f.eyes,
+    gaze: lastGaze
+  })
+}
+
+let dragState: { id: number; x: number; y: number; yaw: number; pitch: number } | null = null
+
+function onDragStart(e: PointerEvent) {
+  if (!props.interactive3d || !useStudio3d.value) return
+  if (e.button !== 0) return
+  dragState = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: props.yaw, pitch: props.pitch }
+  ;(e.currentTarget as HTMLElement | null)?.setPointerCapture?.(e.pointerId)
+}
+
+function onDragMove(e: PointerEvent) {
+  if (!dragState || dragState.id !== e.pointerId) return
+  const dyaw = (e.clientX - dragState.x) * 0.011
+  const dpitch = (e.clientY - dragState.y) * 0.009
+  emit('update:yaw', dragState.yaw + dyaw)
+  emit('update:pitch', clamp(dragState.pitch - dpitch, -0.9, 0.9))
+}
+
+function onDragEnd(e: PointerEvent) {
+  if (!dragState || dragState.id !== e.pointerId) return
+  ;(e.currentTarget as HTMLElement | null)?.releasePointerCapture?.(e.pointerId)
+  dragState = null
+  emit('update:yaw', Math.atan2(Math.sin(props.yaw), Math.cos(props.yaw)))
+}
+
+function onDragReset() {
+  if (!props.interactive3d || !useStudio3d.value) return
+  emit('update:yaw', 0)
+  emit('update:pitch', 0)
+}
 
 /** Derniere position connue du pointeur, en coordonnees client. */
 let pointer: { x: number; y: number } | null = null
@@ -245,6 +360,7 @@ function release() {
   if (!aiming) return
   // meme duree qu'a l'aller : la tete revient pendant que la boule redescend
   engine.setLook(null, clock, TURN_TIME)
+  lastGaze = undefined
   aiming = false
 }
 
@@ -280,10 +396,13 @@ function aim() {
   if (!aiming) turnSince = clock
   const demiLargeur = Math.max(1, window.innerWidth / 2)
   const demiHauteur = Math.max(1, window.innerHeight / 2)
+  const nx = pointer ? clamp((pointer.x - (box.left + box.width / 2)) / demiLargeur, -1, 1) : 0
+  const ny = pointer ? clamp((pointer.y - (box.top + box.height / 2)) / demiHauteur, -1, 1) : 0
+  lastGaze = pointer ? { x: nx, y: ny, weight: 1 } : undefined
   engine.setLook(
     lookTarget({
-      nx: pointer ? clamp((pointer.x - (box.left + box.width / 2)) / demiLargeur, -1, 1) : 0,
-      ny: pointer ? clamp((pointer.y - (box.top + box.height / 2)) / demiHauteur, -1, 1) : 0,
+      nx,
+      ny,
       tour: easings.easeOutQuint(clamp((clock - turnSince) / TURN_TIME)),
       pointer: pointer !== null,
       centered: props.followCenter
@@ -372,11 +491,12 @@ function tick(ms: number) {
 
   // Le suivi prime : les deux ecrivent la meme cible, et l'arrivee est terminee
   // bien avant qu'une vue a suivi ne s'ouvre.
-  if (props.follow) aim()
-  else if (props.gaze) scriptedGaze(props.gaze)
+  if (props.follow && !dragState) aim()
+  else if (props.gaze && !dragState) scriptedGaze(props.gaze)
 
   frame.value = engine.sample(clock)
   triggerRef(frame)
+  syncStudio3d(clock)
 }
 
 /** Redessine sans la boucle : sert aux vignettes figees quand la forme change. */
@@ -384,6 +504,7 @@ function redrawFrozen() {
   if (props.frozenAt === undefined) return
   frame.value = engine.sample(props.frozenAt)
   triggerRef(frame)
+  syncStudio3d(props.frozenAt)
 }
 
 // Curseur deplace de l'exterieur : clic sur un bloc de la timeline. Quand c'est
@@ -467,6 +588,13 @@ watch(
  */
 watch(() => props.frozenAt, redrawFrozen)
 
+watch(
+  () => [props.material, props.depth, props.yaw, props.pitch, props.size, ink.value, eyeFill.value],
+  () => {
+    syncStudio3d()
+  }
+)
+
 /**
  * L'ecoute du pointeur ne vit que le temps du suivi. `immediate` parce que la
  * vue peut s'ouvrir deja en mode suivi ; le garde sur `frozenAt` parce qu'une
@@ -492,14 +620,19 @@ function detach() {
 }
 
 onMounted(() => {
-  if (props.frozenAt !== undefined) return
+  if (props.frozenAt !== undefined) {
+    syncStudio3d(props.frozenAt)
+    return
+  }
   // le curseur peut arriver deja pose (URL, cycle relu du stockage)
   apply(block.value, elapsed.value)
+  syncStudio3d(0)
   raf = requestAnimationFrame(tick)
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf)
   detach()
+  teardownStudio3d()
 })
 
 /**
@@ -525,14 +658,27 @@ function dotAttrs(dot: BotFrame['dots'][number]) {
 </script>
 
 <template>
-  <svg
-    ref="svg"
-    :width="props.size"
-    :height="props.size"
-    :viewBox="`${-VB} ${-VB} ${VB * 2} ${VB * 2}`"
-    role="img"
-    :aria-label="t('app.botAria')"
+  <div
+    class="relative inline-block select-none"
+    :class="props.interactive3d && useStudio3d ? 'touch-none cursor-grab active:cursor-grabbing' : ''"
+    :style="{ width: `${props.size}px`, height: `${props.size}px` }"
+    @pointerdown="onDragStart"
+    @pointermove="onDragMove"
+    @pointerup="onDragEnd"
+    @pointercancel="onDragEnd"
+    @dblclick="onDragReset"
   >
+    <div v-show="useStudio3d" ref="studioHost" class="pointer-events-none absolute inset-0" />
+    <svg
+      ref="svg"
+      class="relative block"
+      :class="useStudio3d ? 'pointer-events-none' : ''"
+      :width="props.size"
+      :height="props.size"
+      :viewBox="`${-VB} ${-VB} ${VB * 2} ${VB * 2}`"
+      role="img"
+      :aria-label="t('app.botAria')"
+    >
     <defs>
       <!--
         Les yeux sont de vrais trous perces dans le corps (comme sur x.ai), pas
@@ -606,7 +752,7 @@ function dotAttrs(dot: BotFrame['dots'][number]) {
       />
     </g>
 
-    <g :opacity="frame.bodyAlpha">
+    <g v-if="!useStudio3d" :opacity="frame.bodyAlpha">
       <!--
         Fond opaque a la forme exacte du corps, sous le corps lui-meme.
 
@@ -656,4 +802,5 @@ function dotAttrs(dot: BotFrame['dots'][number]) {
       />
     </g>
   </svg>
+  </div>
 </template>

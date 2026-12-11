@@ -20,6 +20,9 @@ const NOMS = [
   'couleurYeux',
   'tailleYeux',
   'expression',
+  'materiau',
+  'profondeur',
+  'fond',
   'langue',
   'tourVu'
 ] as const

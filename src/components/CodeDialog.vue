@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
 import { t } from '@/i18n'
+import type { MaterialId } from '@/bot/materials'
 import { telecharge } from '@/ui/capture'
 import { CODE_FORMATS, generateComponentCode, type CodeFormat } from '@/ui/codeExport'
 import { useModalDialog } from '@/ui/useModalDialog'
@@ -11,6 +12,10 @@ const props = defineProps<{
   eyeColor: string
   eyeScale: number
   expression: string
+  material?: MaterialId
+  depth?: number
+  yaw?: number
+  pitch?: number
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
@@ -32,6 +37,10 @@ const code = computed(() =>
     eyeColor: props.eyeColor,
     eyeScale: props.eyeScale,
     expression: props.expression,
+    material: props.material,
+    depth: props.depth,
+    yaw: props.yaw,
+    pitch: props.pitch,
     followCursor: followCursor.value,
     autoBlink: autoBlink.value,
     idleBreath: idleBreath.value

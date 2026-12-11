@@ -39,4 +39,26 @@ describe('codeExport', () => {
     expect(code).toContain('<script setup lang="ts">')
     expect(code).toContain('<template>')
   })
+
+  it('generates open-bot-avatar code for 3d, glass, and fluffy materials', () => {
+    const glassTsx = generateComponentCode('tsx', {
+      ...OPTS,
+      material: 'glass',
+      depth: 8,
+      yaw: 0.3,
+      pitch: -0.1
+    })
+    expect(glassTsx).toContain("from 'open-bot-avatar/dom'")
+    expect(glassTsx).toContain("from 'open-bot-avatar/materials/glass'")
+    expect(glassTsx).toContain('depth: 8')
+    expect(glassTsx).toContain('material: glass')
+
+    const fluffyVue = generateComponentCode('vue', {
+      ...OPTS,
+      material: 'fluffy',
+      depth: 6
+    })
+    expect(fluffyVue).toContain("from 'open-bot-avatar/materials/fluffy'")
+    expect(fluffyVue).toContain('material: fluffy')
+  })
 })

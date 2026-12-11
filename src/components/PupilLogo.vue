@@ -25,15 +25,18 @@ withDefaults(
     <span>pup</span>
     <span class="relative mx-[0.06em] inline-block">
       <span>ı</span>
-      <BloubBot
-        class="pointer-events-none absolute left-1/2 -translate-x-1/2"
+      <span
+        class="pointer-events-none absolute left-[46%] -translate-x-1/2"
         :style="{ bottom: `${Math.round(size * 0.64)}px` }"
-        state="notify"
-        shape="cercle"
-        color="#17203a"
-        :size="Math.round(size * 0.52)"
-        :frozen-at="0.9"
-      />
+      >
+        <BloubBot
+          state="notify"
+          shape="cercle"
+          color="#17203a"
+          :size="Math.round(size * 0.52)"
+          :frozen-at="0.9"
+        />
+      </span>
     </span>
     <span>l</span>
   </span>

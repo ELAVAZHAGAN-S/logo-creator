@@ -1,6 +1,8 @@
 import { BotEngine } from '@/bot/engine'
 import { EXPRESSION_BY_ID } from '@/bot/expressions'
+import { DEFAULT_DEPTH, type MaterialId } from '@/bot/materials'
 import { DEFAULT_EYE_COLOR, getShapeRadii, resolveColor } from '@/bot/skins'
+import { buildStudio3dDefinition, moodForExpression } from '@/bot/studio3dAdapter'
 import { DEMI_VIEWBOX, RAYON } from '@/bot/repere'
 
 export type CodeFormat = 'html' | 'jsx' | 'tsx' | 'vue'
@@ -11,6 +13,10 @@ export interface CodeExportOptions {
   eyeColor: string
   eyeScale: number
   expression: string
+  material?: MaterialId
+  depth?: number
+  yaw?: number
+  pitch?: number
   followCursor: boolean
   autoBlink: boolean
   idleBreath: boolean
@@ -142,8 +148,142 @@ ${eyesPaths}
       </svg>`
 }
 
+function generateStudio3dCode(
+  format: CodeFormat,
+  opts: CodeExportOptions,
+  geo: ReturnType<typeof sampleGeometry>
+): string {
+  const def = buildStudio3dDefinition({
+    id: opts.shape,
+    name: opts.shape,
+    bodyPath: geo.frame.bodyPath,
+    eyeScale: opts.eyeScale
+  })
+  const defJson = JSON.stringify(def, null, 2)
+  const depth = opts.depth ?? DEFAULT_DEPTH
+  const yaw = +(opts.yaw ?? 0).toFixed(3)
+  const pitch = +(opts.pitch ?? 0).toFixed(3)
+  const mood = moodForExpression(opts.expression)
+  const eyeColor = geo.eyeFill ?? '#151515'
+  const isGlass = opts.material === 'glass'
+  const isFluffy = opts.material === 'fluffy'
+  const matImport = isGlass
+    ? `import { glass } from 'open-bot-avatar/materials/glass'`
+    : isFluffy
+      ? `import { fluffy } from 'open-bot-avatar/materials/fluffy'`
+      : ''
+  const matValue = isGlass ? 'glass' : isFluffy ? 'fluffy' : "'flat'"
+  const viewLine = yaw !== 0 || pitch !== 0 ? `\n      view: { yaw: ${yaw}, pitch: ${pitch} },` : ''
+
+  if (format === 'html') {
+    const cdnMat = isGlass ? '/materials/glass' : isFluffy ? '/materials/fluffy' : ''
+    const matExpr = isGlass ? 'glass' : isFluffy ? 'fluffy' : "'flat'"
+    return `<!-- Install: npm install open-bot-avatar (or use an import map / bundler) -->
+<div id="bot-avatar" class="inline-block size-60"></div>
+
+<script type="module">
+  import { mountAvatar } from 'https://esm.sh/open-bot-avatar/dom';${cdnMat ? `\n  import { ${matExpr} } from 'https://esm.sh/open-bot-avatar${cdnMat}';` : ''}
+
+  const definition = ${defJson};
+
+  mountAvatar(document.querySelector('#bot-avatar'), {
+    definition,
+    color: '${geo.bodyFill}',
+    eyeColor: '${eyeColor}',
+    depth: ${depth},${viewLine ? `\n    view: { yaw: ${yaw}, pitch: ${pitch} },` : ''}
+    material: ${matExpr},
+    mood: '${mood}',
+    followPointer: ${opts.followCursor},
+    reducedMotion: ${!opts.idleBreath && !opts.autoBlink},
+  });
+</script>`
+  }
+
+  if (format === 'jsx' || format === 'tsx') {
+    const isTs = format === 'tsx'
+    const propsType = isTs
+      ? `: { size?: number; className?: string }`
+      : ''
+    const refType = isTs ? `<HTMLDivElement>(null)` : `(null)`
+    return `// Install: pnpm add open-bot-avatar
+import { useEffect, useRef } from 'react';
+import { mountAvatar } from 'open-bot-avatar/dom';${matImport ? `\n${matImport};` : ''}
+
+const DEFINITION = ${defJson};
+
+export function BloubBot({ size = 240, className = '' }${propsType}) {
+  const hostRef = useRef${refType};
+
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el) return;
+    const avatar = mountAvatar(el, {
+      definition: DEFINITION,
+      color: '${geo.bodyFill}',
+      eyeColor: '${eyeColor}',
+      depth: ${depth},${viewLine}
+      material: ${matValue},
+      mood: '${mood}',
+      followPointer: ${opts.followCursor},
+      reducedMotion: ${!opts.idleBreath && !opts.autoBlink},
+    });
+    return () => avatar.destroy();
+  }, []);
+
+  return (
+    <div
+      ref={hostRef}
+      className={\`inline-block select-none \${className}\`}
+      style={{ width: size, height: size }}
+    />
+  );
+}`
+  }
+
+  return `<!-- Install: pnpm add open-bot-avatar -->
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { mountAvatar, type MountedAvatar } from 'open-bot-avatar/dom';${matImport ? `\n${matImport};` : ''}
+
+const props = withDefaults(defineProps<{ size?: number }>(), { size: 240 });
+const hostRef = ref<HTMLDivElement | null>(null);
+let avatar: MountedAvatar | null = null;
+
+const DEFINITION = ${defJson};
+
+onMounted(() => {
+  if (!hostRef.value) return;
+  avatar = mountAvatar(hostRef.value, {
+    definition: DEFINITION,
+    color: '${geo.bodyFill}',
+    eyeColor: '${eyeColor}',
+    depth: ${depth},${viewLine ? `\n    view: { yaw: ${yaw}, pitch: ${pitch} },` : ''}
+    material: ${matValue},
+    mood: '${mood}',
+    followPointer: ${opts.followCursor},
+    reducedMotion: ${!opts.idleBreath && !opts.autoBlink},
+  });
+});
+
+onBeforeUnmount(() => {
+  avatar?.destroy();
+});
+</script>
+
+<template>
+  <div
+    ref="hostRef"
+    class="inline-block select-none"
+    :style="{ width: \`\${props.size}px\`, height: \`\${props.size}px\` }"
+  />
+</template>`
+}
+
 export function generateComponentCode(format: CodeFormat, opts: CodeExportOptions): string {
   const geo = sampleGeometry(opts)
+  if (opts.material && opts.material !== 'flat') {
+    return generateStudio3dCode(format, opts, geo)
+  }
   const follow = opts.followCursor
   const blink = opts.autoBlink
   const breath = opts.idleBreath
