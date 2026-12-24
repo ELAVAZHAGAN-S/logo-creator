@@ -13,6 +13,7 @@
 import { createApp, h, nextTick, ref } from 'vue'
 import BloubBot from '@/components/BloubBot.vue'
 import type { Block } from '@/bot/cycles'
+import type { Anim3dId } from '@/bot/animations3d'
 import type { MaterialId } from '@/bot/materials'
 import { gifAnime, gifIndexe, indexe, nouvellePalette, recense, svgAnime } from './anime'
 import { arrete, DEMI_ECRAN, sansCommentaires, viewBoxExport } from './export'
@@ -273,6 +274,7 @@ export interface ReglagesBot {
   depth?: number
   yaw?: number
   pitch?: number
+  anim3d?: Anim3dId | null
 }
 
 /**
@@ -431,11 +433,13 @@ export async function versSvgAnime(
   reglages: ReglagesBot,
   taille: number,
   nombre: number,
-  pas: number
+  pas: number,
+  avance?: Avancement
 ): Promise<Blob> {
   let base = ''
   const matrices = await sequenceDuBot(reglages, taille, nombre, pas, (svg, i) => {
     if (i === 0) base = svgAutonome(svg, taille)
+    avance?.(i + 1, nombre)
     return matricesDesYeux(svg)
   })
   const markup = svgAnime(base, matrices, +((nombre - 1) * pas).toFixed(3))
@@ -455,7 +459,8 @@ export async function versGifAnime(
   taille: number,
   nombre: number,
   pas: number,
-  fond: string | null = null
+  fond: string | null = null,
+  avance?: Avancement
 ): Promise<Blob> {
   // Un seul canvas pour toute la sequence : en creer un par image laisse des
   // dizaines de contextes au ramasse-miettes pendant l'export.
@@ -465,8 +470,9 @@ export async function versGifAnime(
     taille,
     nombre,
     pas,
-    async (svg, _i, studioCanvas) => {
+    async (svg, i, studioCanvas) => {
       const ctx = await dessine(svgAutonome(svg, taille), taille, canvas, fond, studioCanvas)
+      avance?.(i + 1, nombre)
       return ctx.getImageData(0, 0, taille, taille).data
     },
     // les yeux prennent la teinte du fond pour s'y fondre exactement

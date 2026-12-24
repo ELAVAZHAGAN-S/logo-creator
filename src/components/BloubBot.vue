@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef, watch } from 'vue'
 import { NOTIF_BLUE } from '@/bot/decor'
+import { sampleAnim3d, type Anim3dId } from '@/bot/animations3d'
 import { BotEngine, type BotFrame } from '@/bot/engine'
 import { DEFAULT_DEPTH, DEFAULT_MATERIAL, type MaterialId } from '@/bot/materials'
 import {
@@ -54,6 +55,12 @@ const props = withDefaults(
     pitch?: number
     /** autoriser la rotation 3D par glisser sur le bot */
     interactive3d?: boolean
+    /** preset d'animation 3D actif (turntable, thinking3d, etc.) */
+    anim3d?: Anim3dId | null
+    /** lecture de l'animation 3D */
+    anim3dPlaying?: boolean
+    /** vitesse de lecture 3D (1 = normal) */
+    anim3dSpeed?: number
     /** couleur du fond, utilisee pour la brume de profondeur des particules */
     paper?: string
     /**
@@ -96,6 +103,9 @@ const props = withDefaults(
     yaw: 0,
     pitch: 0,
     interactive3d: false,
+    anim3d: null,
+    anim3dPlaying: true,
+    anim3dSpeed: 1,
     paper: '#f9f9f9',
     frozenAt: undefined,
     cycle: () => defaultCycle().blocks,
@@ -246,7 +256,13 @@ function rendAt(t: number) {
   syncStudio3d(t)
 }
 
-defineExpose({ seek, rendAt, getSvg: () => svg.value, getCanvas: () => surface?.canvas ?? null })
+defineExpose({
+  seek,
+  rendAt,
+  getSvg: () => svg.value,
+  getCanvas: () => surface?.canvas ?? null,
+  capturePngCanvas
+})
 
 /* ------------------------------------------------------- regard qui suit */
 
@@ -256,6 +272,34 @@ const useStudio3d = computed(() => props.material !== 'flat')
 let surface: CanvasSurface | null = null
 let mountedSurfaceKey = ''
 let lastGaze: { x: number; y: number; weight: number } | undefined
+let anim3dClock = 0
+let lastStudioPaintMs = 0
+const anim3dTime = ref(0)
+const anim3dYaw = ref(0)
+
+const scanScreens = computed(() => {
+  const t = anim3dTime.value
+  const yaw = anim3dYaw.value
+  const activeIdx = yaw < -0.22 ? 0 : yaw > 0.22 ? 2 : 1
+  return [
+    { x: -136, y: 48, tilt: -6, active: activeIdx === 0 },
+    { x: -36, y: 62, tilt: 0, active: activeIdx === 1 },
+    { x: 64, y: 48, tilt: 6, active: activeIdx === 2 }
+  ].map((s, idx) => ({
+    ...s,
+    w1: 24 + Math.round((Math.sin(t * 3.1 + idx * 1.7) * 0.5 + 0.5) * 28),
+    w2: 20 + Math.round((Math.sin(t * 4.3 + idx * 2.4 + 1) * 0.5 + 0.5) * 32),
+    w3: 16 + Math.round((Math.sin(t * 2.7 + idx * 3.1 + 2) * 0.5 + 0.5) * 36)
+  }))
+})
+
+const listenBars = computed(() => {
+  const t = anim3dTime.value
+  return [0, 1, 2, 3, 4].map((i) => {
+    const h = 10 + Math.round((Math.sin(t * 7.5 + i * 1.15) * 0.5 + 0.5) * 24)
+    return { x: 86 + i * 10, y: -h / 2, h }
+  })
+})
 
 function teardownStudio3d() {
   if (surface) {
@@ -263,7 +307,10 @@ function teardownStudio3d() {
     surface = null
   }
   mountedSurfaceKey = ''
-  studioHost.value?.replaceChildren()
+  if (studioHost.value) {
+    studioHost.value.style.transform = ''
+    studioHost.value.replaceChildren()
+  }
 }
 
 function syncStudio3d(timeOverride?: number) {
@@ -292,6 +339,20 @@ function syncStudio3d(timeOverride?: number) {
 
   surface.canvas.style.opacity = String(f.bodyAlpha)
   const sampleTime = timeOverride ?? (props.frozenAt !== undefined ? props.frozenAt : clock)
+  if (props.frozenAt !== undefined && props.anim3d) {
+    anim3dClock = props.frozenAt * props.anim3dSpeed
+  }
+  const pose3d = props.anim3d ? sampleAnim3d(props.anim3d, anim3dClock) : null
+  if (pose3d && (props.anim3d === 'scan3d' || props.anim3d === 'listening3d')) {
+    anim3dTime.value = anim3dClock
+    anim3dYaw.value = pose3d.yaw
+  }
+  if (pose3d) {
+    studioHost.value.style.transform = `translateY(${pose3d.offsetY.toFixed(1)}px) scale(${pose3d.scale.toFixed(4)}) rotate(${pose3d.rollDeg.toFixed(2)}deg)`
+  } else {
+    studioHost.value.style.transform = ''
+  }
+
   renderStudio3dToSurface(surface, {
     definition: def,
     size: props.size,
@@ -299,13 +360,89 @@ function syncStudio3d(timeOverride?: number) {
     eyeColor: eyeFill.value,
     material: props.material,
     depth: props.depth,
-    yaw: props.yaw,
-    pitch: props.pitch,
+    yaw: pose3d ? props.yaw + pose3d.yaw : props.yaw,
+    pitch: pose3d ? clamp(props.pitch + pose3d.pitch, -0.9, 0.9) : props.pitch,
     time: sampleTime,
     expression: props.expression,
     pupilEyes: f.eyes,
-    gaze: lastGaze
+    studioState: pose3d?.studioState,
+    studioMood: pose3d?.mood,
+    stateAge: pose3d ? anim3dClock : undefined,
+    gaze: lastGaze ?? pose3d?.gaze
   })
+}
+
+/**
+ * Renders the current 3D/glass/fluffy avatar into a dedicated `taille × taille`
+ * canvas for crisp, properly aligned PNG exports regardless of live DOM state.
+ */
+function capturePngCanvas(taille: number): HTMLCanvasElement | null {
+  if (!useStudio3d.value) return null
+  const f = frame.value
+  if (!f.bodyPath || f.bodyAlpha <= 0.001) return null
+
+  const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1
+  const renderSize = taille / dpr
+  const def = buildStudio3dDefinition({
+    id: props.shape,
+    name: props.shape,
+    bodyPath: f.bodyPath,
+    eyeScale: props.eyeScale
+  })
+  const tempHost = document.createElement('div')
+  const exportSurface = mountCanvas(tempHost, `png-export|${def.id}|${props.depth}`, def, props.depth)
+
+  try {
+    const sampleTime = props.frozenAt !== undefined ? props.frozenAt : clock
+    const pose3d = props.anim3d ? sampleAnim3d(props.anim3d, anim3dClock) : null
+
+    renderStudio3dToSurface(exportSurface, {
+      definition: def,
+      size: renderSize,
+      color: ink.value,
+      eyeColor: eyeFill.value,
+      material: props.material,
+      depth: props.depth,
+      yaw: pose3d ? props.yaw + pose3d.yaw : props.yaw,
+      pitch: pose3d ? clamp(props.pitch + pose3d.pitch, -0.9, 0.9) : props.pitch,
+      time: sampleTime,
+      expression: props.expression,
+      pupilEyes: f.eyes,
+      studioState: pose3d?.studioState,
+      studioMood: pose3d?.mood,
+      stateAge: pose3d ? anim3dClock : undefined,
+      gaze: lastGaze ?? pose3d?.gaze
+    })
+
+    if (exportSurface.canvas.width <= 0 || exportSurface.canvas.height <= 0) return null
+
+    const out = document.createElement('canvas')
+    out.width = taille
+    out.height = taille
+    const outCtx = out.getContext('2d')
+    if (!outCtx) return null
+
+    outCtx.save()
+    outCtx.globalAlpha = f.bodyAlpha
+    if (pose3d) {
+      const offsetPx = (pose3d.offsetY / Math.max(1, props.size)) * taille
+      outCtx.translate(taille / 2, taille / 2 + offsetPx)
+      outCtx.rotate((pose3d.rollDeg * Math.PI) / 180)
+      outCtx.scale(pose3d.scale, pose3d.scale)
+      outCtx.translate(-taille / 2, -taille / 2)
+    }
+    outCtx.drawImage(
+      exportSurface.canvas,
+      exportSurface.left,
+      exportSurface.top,
+      exportSurface.canvas.width,
+      exportSurface.canvas.height
+    )
+    outCtx.restore()
+    return out
+  } finally {
+    releaseCanvas(exportSurface)
+  }
 }
 
 let dragState: { id: number; x: number; y: number; yaw: number; pitch: number } | null = null
@@ -477,6 +614,9 @@ function tick(ms: number) {
   const dt = last ? Math.min((ms - last) / 1000, 0.064) : 0
   last = ms
   clock += dt
+  if (props.anim3d && props.anim3dPlaying) {
+    anim3dClock += dt * props.anim3dSpeed
+  }
 
   // Le stop ne gele pas l'horloge : arrete, le bot continue de respirer et de
   // cligner. Seuls l'enchainement du montage et la tete de lecture sont
@@ -495,8 +635,23 @@ function tick(ms: number) {
   else if (props.gaze && !dragState) scriptedGaze(props.gaze)
 
   frame.value = engine.sample(clock)
-  triggerRef(frame)
-  syncStudio3d(clock)
+  if (!useStudio3d.value || props.material === '3d' || props.anim3d === 'scan3d' || props.anim3d === 'listening3d') {
+    triggerRef(frame)
+  }
+  if (!useStudio3d.value) return
+  // Throttle heavy WebGL2 shaders (glass / fluffy): ~30fps when animating/gazing, ~12fps when idle at rest
+  const isHeavyShader = props.material === 'glass' || props.material === 'fluffy'
+  const minInterval = !isHeavyShader
+    ? 0
+    : dragState !== null
+      ? 0
+      : props.anim3d || lastGaze
+        ? 34
+        : 85
+  if (ms - lastStudioPaintMs >= minInterval) {
+    lastStudioPaintMs = ms
+    syncStudio3d(clock)
+  }
 }
 
 /** Redessine sans la boucle : sert aux vignettes figees quand la forme change. */
@@ -591,6 +746,14 @@ watch(() => props.frozenAt, redrawFrozen)
 watch(
   () => [props.material, props.depth, props.yaw, props.pitch, props.size, ink.value, eyeFill.value],
   () => {
+    syncStudio3d()
+  }
+)
+
+watch(
+  () => props.anim3d,
+  () => {
+    anim3dClock = 0
     syncStudio3d()
   }
 )
@@ -799,6 +962,47 @@ function dotAttrs(dot: BotFrame['dots'][number]) {
         :stroke="`url(#${uid}-${arc.id})`"
         :stroke-width="arc.width"
         :opacity="arc.opacity"
+      />
+    </g>
+
+    <!-- Radar Scan: 3 lightweight floating stat-data screens in front of the bot -->
+    <g v-if="props.anim3d === 'scan3d'">
+      <g
+        v-for="(scr, idx) in scanScreens"
+        :key="idx"
+        :transform="`translate(${scr.x + 36} ${scr.y + 24}) rotate(${scr.tilt}) translate(-36 -24)`"
+        :opacity="scr.active ? 1 : 0.6"
+      >
+        <rect
+          width="72"
+          height="48"
+          rx="8"
+          :fill="props.paper"
+          fill-opacity="0.92"
+          :stroke="scr.active ? NOTIF_BLUE : ink"
+          :stroke-width="scr.active ? 2.4 : 1.2"
+          :stroke-opacity="scr.active ? 0.95 : 0.25"
+        />
+        <circle cx="10" cy="10" r="2.4" :fill="scr.active ? NOTIF_BLUE : ink" opacity="0.85" />
+        <rect x="17" y="8.5" width="26" height="3" rx="1.5" :fill="ink" opacity="0.28" />
+        <rect x="8" y="18" :width="scr.w1" height="5" rx="2.5" :fill="NOTIF_BLUE" opacity="0.88" />
+        <rect x="8" y="27" :width="scr.w2" height="5" rx="2.5" :fill="ink" opacity="0.5" />
+        <rect x="8" y="36" :width="scr.w3" height="5" rx="2.5" :fill="NOTIF_BLUE" opacity="0.58" />
+      </g>
+    </g>
+
+    <!-- Listening: pulsing audio equalizer bars beside the bot -->
+    <g v-if="props.anim3d === 'listening3d'">
+      <rect
+        v-for="(bar, idx) in listenBars"
+        :key="idx"
+        :x="bar.x"
+        :y="bar.y"
+        width="5"
+        :height="bar.h"
+        rx="2.5"
+        :fill="NOTIF_BLUE"
+        :opacity="0.6 + (idx % 2) * 0.25"
       />
     </g>
   </svg>

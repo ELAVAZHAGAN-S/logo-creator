@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
 import { t } from '@/i18n'
+import type { Anim3dId } from '@/bot/animations3d'
 import type { MaterialId } from '@/bot/materials'
 import { telecharge } from '@/ui/capture'
 import { CODE_FORMATS, generateComponentCode, type CodeFormat } from '@/ui/codeExport'
@@ -16,6 +17,7 @@ const props = defineProps<{
   depth?: number
   yaw?: number
   pitch?: number
+  anim3d?: Anim3dId | null
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
@@ -41,6 +43,7 @@ const code = computed(() =>
     depth: props.depth,
     yaw: props.yaw,
     pitch: props.pitch,
+    anim3d: props.anim3d,
     followCursor: followCursor.value,
     autoBlink: autoBlink.value,
     idleBreath: idleBreath.value

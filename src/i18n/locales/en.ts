@@ -20,6 +20,7 @@ const en: typeof fr = {
     nav: 'Sections',
     customize: 'Customise',
     animations: 'Animations',
+    animations3d: '3D Animations',
     code: 'Component',
     settings: 'Settings'
   },
@@ -88,6 +89,25 @@ const en: typeof fr = {
     done: 'Exported',
     copied: 'Copied',
     failed: 'Export failed'
+  },
+
+  exporting: {
+    titlePng: 'Exporting PNG…',
+    titleSvg: 'Preparing SVG…',
+    titleAnime: 'Building Animated SVG…',
+    titleGif: 'Baking Animated GIF…',
+    titleMp4: 'Rendering MP4 Video…',
+    titleCopy: 'Copying to Clipboard…',
+    rendering: 'Rendering',
+    success: 'Success!',
+    starting: 'Warming up the pixels — you’ve got this!',
+    halfway: 'Looking sharp! Over halfway there.',
+    almostDone: 'Almost ready — adding the final polish!',
+    fact1: 'Fun fact: Pupil’s eyes track your cursor on a real 3D sphere.',
+    fact2: 'Tip: Drag directly on any 3D, Glass, or Fluffy bot to spin it around.',
+    fact3: 'Fun fact: Glass and Fluffy finishes run on live WebGL2 shaders.',
+    fact4: 'Tip: You can export your bot as ready-to-use React, Vue, or HTML code.',
+    fact5: 'Great brands start with memorable micro-interactions!'
   },
 
   preview: {
@@ -206,6 +226,12 @@ const en: typeof fr = {
     step9Title: 'Timeline Editor',
     step9Body:
       'Try playing, scrubbing, or dragging block edges to resize durations and manage saved cycles.',
+    stepAnim3dNavTitle: 'Open 3D Animations',
+    stepAnim3dNavBody:
+      'Click the highlighted 3D cube icon to explore live 3D, Glass, and Fluffy animations.',
+    stepAnim3dPanelTitle: '3D Animation Studio',
+    stepAnim3dPanelBody:
+      'Switch between 3D, Glass, and Fluffy, pick dev-ready presets like Radar Scan or Listening, adjust speed, and export GIF/PNG or code.',
     step10Title: 'Open Component Code Export',
     step10Body:
       'Click the highlighted Code (</>) icon in the bar to switch to cursor-reactive component export.',
@@ -303,6 +329,33 @@ const en: typeof fr = {
     '3d': '3D',
     glass: 'Glass',
     fluffy: 'Fluffy'
+  },
+  anim3d: {
+    title: '3D Animations',
+    playback: 'Playback',
+    play: 'Play',
+    pause: 'Pause',
+    followCursor: 'Follow cursor',
+    copyCode: 'Get Code',
+    categories: {
+      showcase: '3D',
+      agent: 'Agent',
+      reaction: 'UI'
+    },
+    items: {
+      turntable: { name: 'Turntable 360°', desc: 'Smooth full 3D showcase spin' },
+      hover3d: { name: 'Zero-G Hover', desc: 'Weightless levitation & drift' },
+      thinking3d: { name: 'Thinking', desc: 'LLM pondering tilt & gaze' },
+      working3d: { name: 'Processing', desc: 'Active task groove & ribbons' },
+      listening3d: { name: 'Listening', desc: 'Attentive voice/mic lean-in' },
+      scan3d: { name: 'Radar Scan', desc: 'Left-right 3D search sweep' },
+      celebrate3d: { name: 'Success Flip', desc: '360° celebratory spin & hop' },
+      nod3d: { name: 'Confirm Nod', desc: 'Friendly vertical double-nod' },
+      shake3d: { name: 'Error Shake', desc: 'Damped horizontal rejection' },
+      peek3d: { name: 'Peek-a-Boo', desc: 'Playful 3D side-turn peek' },
+      bounce3d: { name: 'Spring Pop', desc: 'Elastic 3D hop & tilt' },
+      alert3d: { name: 'Alert / Blocked', desc: 'Attention pulse & warning tilt' }
+    }
   },
   expressions: {
     neutre: 'Neutral',

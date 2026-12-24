@@ -26,6 +26,7 @@ export default {
     nav: 'Sections',
     customize: 'Personnaliser',
     animations: 'Animations',
+    animations3d: 'Animations 3D',
     code: 'Composant',
     settings: 'Réglages'
   },
@@ -105,6 +106,25 @@ export default {
     done: 'Exporté',
     copied: 'Copié',
     failed: "Échec de l'export"
+  },
+
+  exporting: {
+    titlePng: 'Export PNG en cours…',
+    titleSvg: 'Préparation du SVG…',
+    titleAnime: 'Création du SVG animé…',
+    titleGif: 'Encodage du GIF animé…',
+    titleMp4: 'Rendu vidéo MP4…',
+    titleCopy: 'Copie dans le presse-papiers…',
+    rendering: 'Rendu',
+    success: 'Succès !',
+    starting: 'Échauffement des pixels — c’est parti !',
+    halfway: 'Superbe ! Déjà plus de la moitié.',
+    almostDone: 'Presque prêt — dernières retouches !',
+    fact1: 'Le saviez-vous ? Les yeux de Pupil suivent le curseur sur une vraie sphère 3D.',
+    fact2: 'Astuce : glissez directement sur un bot 3D, Verre ou Peluche pour le pivoter.',
+    fact3: 'Le saviez-vous ? Les rendus Verre et Peluche tournent sur des shaders WebGL2.',
+    fact4: 'Astuce : exportez votre bot en composant React, Vue ou HTML prêt à l’emploi.',
+    fact5: 'Les grandes marques naissent de micro-interactions mémorables !'
   },
 
   preview: {
@@ -225,6 +245,12 @@ export default {
     step9Title: 'Éditeur de piste',
     step9Body:
       'Essayez de lire, parcourir la piste ou redimensionner les blocs en glissant leurs bords.',
+    stepAnim3dNavTitle: 'Ouvrir les animations 3D',
+    stepAnim3dNavBody:
+      'Cliquez sur l’icône Cube 3D en surbrillance pour accéder au studio d’animations 3D.',
+    stepAnim3dPanelTitle: 'Studio d’animations 3D',
+    stepAnim3dPanelBody:
+      'Explorez des scènes 3D interactives (Radar Scan, Écoute, Suivi du curseur, etc.) compatibles avec 3D, Glass et Fluffy, puis exportez-les.',
     step10Title: 'Ouvrir l’Export de Code',
     step10Body:
       'Cliquez sur l’icône Code (</>) en surbrillance pour passer à l’export de composant.',
@@ -322,6 +348,33 @@ export default {
     '3d': '3D',
     glass: 'Verre',
     fluffy: 'Peluche'
+  },
+  anim3d: {
+    title: 'Animations 3D',
+    playback: 'Lecture',
+    play: 'Lire',
+    pause: 'Pause',
+    followCursor: 'Suivre le curseur',
+    copyCode: 'Code',
+    categories: {
+      showcase: '3D',
+      agent: 'Agent',
+      reaction: 'UI'
+    },
+    items: {
+      turntable: { name: 'Rotation 360°', desc: 'Rotation fluide en 3D' },
+      hover3d: { name: 'Lévitation', desc: 'Flottement doux sans gravité' },
+      thinking3d: { name: 'Réflexion', desc: 'Pose pensive pour agent IA' },
+      working3d: { name: 'Traitement', desc: 'Rythme actif avec rubans' },
+      listening3d: { name: 'Écoute', desc: 'Inclinaison attentive (micro)' },
+      scan3d: { name: 'Radar', desc: 'Balayage gauche-droite 3D' },
+      celebrate3d: { name: 'Succès 360°', desc: 'Tour festif et saut joyeux' },
+      nod3d: { name: 'Oui (Hoche)', desc: 'Double hochement de tête' },
+      shake3d: { name: 'Non (Erreur)', desc: 'Secousse horizontale amortie' },
+      peek3d: { name: 'Coucou 3D', desc: 'Regard curieux de côté' },
+      bounce3d: { name: 'Rebond 3D', desc: 'Saut élastique avec roulis' },
+      alert3d: { name: 'Alerte', desc: 'Impulsion bloquée / attention' }
+    }
   },
   expressions: {
     neutre: 'Neutre',

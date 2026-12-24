@@ -25,6 +25,7 @@ const zh: typeof fr = {
     nav: '版块',
     customize: '个性化',
     animations: '动画',
+    animations3d: '3D 动画',
     code: '组件代码',
     settings: '设置'
   },
@@ -92,6 +93,25 @@ const zh: typeof fr = {
     done: '已导出',
     copied: '已复制',
     failed: '导出失败'
+  },
+
+  exporting: {
+    titlePng: '正在导出 PNG…',
+    titleSvg: '正在准备 SVG…',
+    titleAnime: '正在生成动态 SVG…',
+    titleGif: '正在制作动态 GIF…',
+    titleMp4: '正在渲染 MP4 视频…',
+    titleCopy: '正在复制到剪贴板…',
+    rendering: '渲染中',
+    success: '成功！',
+    starting: '正在预热像素 — 马上就好！',
+    halfway: '效果很棒！进度已过半。',
+    almostDone: '即将完成 — 正在做最后润色！',
+    fact1: '小知识：Pupil 的眼睛是在真实 3D 球面上追踪您的光标的。',
+    fact2: '提示：直接在 3D、玻璃或毛绒机器人上拖动即可自由旋转。',
+    fact3: '小知识：玻璃和毛绒材质由实时 WebGL2 着色器驱动。',
+    fact4: '提示：您还可以直接导出可运行的 React、Vue 或 HTML 组件代码。',
+    fact5: '伟大的品牌往往始于令人难忘的微交互！'
   },
 
   preview: {
@@ -198,6 +218,10 @@ const zh: typeof fr = {
     step8Body: '点击任意动画添加到时间轴试用；基于形状的动画支持单独选形状。',
     step9Title: '时间轴编辑器',
     step9Body: '尝试播放、拖动进度条，或拖拽片段边缘调整时长。',
+    stepAnim3dNavTitle: '打开 3D 动画',
+    stepAnim3dNavBody: '点击高亮的 3D 立方体图标，体验实时 3D、玻璃与毛绒动画。',
+    stepAnim3dPanelTitle: '3D 动画工作室',
+    stepAnim3dPanelBody: '在 3D、玻璃与毛绒材质间切换，试用雷达扫描、聆听等预设，调节速度并导出 GIF/PNG 或代码。',
     step10Title: '打开组件代码导出',
     step10Body: '点击导航栏中高亮的代码 (</>) 图标，切换到组件代码导出视图。',
     step11Title: '光标交互组件代码',
@@ -291,6 +315,33 @@ const zh: typeof fr = {
     '3d': '3D',
     glass: '玻璃',
     fluffy: '毛绒'
+  },
+  anim3d: {
+    title: '3D 动画',
+    playback: '播放控制',
+    play: '播放',
+    pause: '暂停',
+    followCursor: '跟随光标',
+    copyCode: '获取代码',
+    categories: {
+      showcase: '3D',
+      agent: '智能体',
+      reaction: '交互'
+    },
+    items: {
+      turntable: { name: '360° 展示旋转', desc: '平滑的 3D 全景旋转' },
+      hover3d: { name: '零重力悬浮', desc: '轻盈漂浮与视角微动' },
+      thinking3d: { name: '思考中', desc: 'AI 思考抬头与凝视' },
+      working3d: { name: '处理中', desc: '活跃任务节奏与光带' },
+      listening3d: { name: '聆听中', desc: '语音输入的专注前倾' },
+      scan3d: { name: '雷达扫描', desc: '左右 3D 环视搜索' },
+      celebrate3d: { name: '成功翻转', desc: '360° 庆祝旋转跳跃' },
+      nod3d: { name: '确认点头', desc: '友好的双次垂直点头' },
+      shake3d: { name: '错误摇头', desc: '阻尼水平摇头提示' },
+      peek3d: { name: '探头张望', desc: '俏皮的 3D 侧身探视' },
+      bounce3d: { name: '弹性跳动', desc: '弹性 3D 跳跃与倾斜' },
+      alert3d: { name: '警告 / 阻塞', desc: '阻塞状态提醒脉冲' }
+    }
   },
   expressions: {
     neutre: '平静',

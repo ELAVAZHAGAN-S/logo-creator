@@ -2,7 +2,7 @@ import { DEMI_VIEWBOX } from './repere'
 import type { BotFrame } from './engine'
 import type { MaterialId } from './materials'
 import { avatarFrame, validateAvatar } from './studio3d/index.ts'
-import type { AvatarDefinition, AvatarMood, RenderOptions } from './studio3d/types.ts'
+import type { AvatarDefinition, AvatarMood, AvatarState, RenderOptions } from './studio3d/types.ts'
 import { mountCanvas, paintCanvas, releaseCanvas, type CanvasSurface } from './studio3d/dom/paint.ts'
 import { eyeBox } from './studio3d/dom/eye.ts'
 import { fluffy } from './studio3d/dom/materials/fluffy.ts'
@@ -144,6 +144,9 @@ export interface Studio3dRenderParams {
   time: number
   expression: string
   pupilEyes?: BotFrame['eyes']
+  studioState?: AvatarState
+  studioMood?: AvatarMood
+  stateAge?: number
   gaze?: { x: number; y: number; weight?: number }
   reducedMotion?: boolean
 }
@@ -246,8 +249,9 @@ export function renderStudio3dToSurface(surface: CanvasSurface, params: Studio3d
     depth: params.depth,
     view: { yaw: params.yaw, pitch: params.pitch },
     time: params.time,
-    mood: moodForExpression(params.expression),
-    state: 'idle',
+    mood: params.studioMood ?? moodForExpression(params.expression),
+    state: params.studioState ?? 'idle',
+    stateAge: params.stateAge,
     gaze: params.gaze,
     reducedMotion: params.reducedMotion
   }

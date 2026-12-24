@@ -12,7 +12,15 @@ import { ACTIONS, ACTION_DEFAUT, type ActionId, type EtatExport } from '@/ui/exp
  * Le menu s'ouvre vers le HAUT : la barre est en bas de la colonne de l'avatar,
  * un menu vers le bas sortirait de la fenetre sur un ecran court.
  */
-const props = defineProps<{ etat: EtatExport }>()
+const props = withDefaults(
+  defineProps<{
+    etat: EtatExport
+    rasterOnly?: boolean
+  }>(),
+  {
+    rasterOnly: false
+  }
+)
 const emit = defineEmits<{ exporter: [ActionId] }>()
 
 const open = ref(false)
@@ -22,7 +30,13 @@ const root = ref<HTMLElement | null>(null)
  * La copie d'IMAGE n'est pas proposee la ou le navigateur ne sait pas en ecrire.
  * La copie du SVG, elle, passe par `writeText` et marche partout.
  */
-const actions = ACTIONS.filter((a) => a.mode !== 'copieImage' || copiePossible())
+const actions = computed(() =>
+  ACTIONS.filter(
+    (a) =>
+      (a.mode !== 'copieImage' || copiePossible()) &&
+      (!props.rasterOnly || (a.extension !== 'svg' && a.mode !== 'anime' && a.mode !== 'copieTexte'))
+  )
+)
 
 const occupe = computed(() => props.etat === 'occupe')
 

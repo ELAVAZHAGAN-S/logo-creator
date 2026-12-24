@@ -3,6 +3,38 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] — 2026-12-24 (Elavazhagan — https://elavazhagan.me)
+
+### Added
+
+- **3D Animations Studio (`animations3d.ts`, `Panel3DAnimations.vue`, `SideRail.vue`).**
+  Added a dedicated **3D Animations** view supporting `3D`, `Glass`, and `Fluffy`
+  materials with 12 developer-focused 3D presets (`turntable`, `hover3d`, `thinking3d`,
+  `working3d`, `listening3d`, `scan3d`, `celebrate3d`, `nod3d`, `shake3d`, `peek3d`,
+  `bounce3d`, `alert3d`), playback speed (`0.5×`–`2×`), depth control, and a **Follow
+  cursor** toggle.
+- **Interactive 3D overlays (`BloubBot.vue`).** Added lightweight SVG overlays for
+  `scan3d` (3 floating stat-data screens that highlight as the bot turns and looks down
+  at them) and `listening3d` (pulsing audio equalizer bars).
+- **Direct 3D Animation Code & Raster Export (`codeExport.ts`, `CodeDialog.vue`, `ExportBar.vue`).**
+  Updated **Get Code** to open `CodeDialog` directly on the 3D Animations page with
+  exact per-animation `requestAnimationFrame` loops across HTML, React JSX/TSX, and Vue 3;
+  filtered `ExportBar` to raster-only (`PNG`, `GIF`, `Copy PNG`) when in 3D/Glass/Fluffy
+  modes.
+- **Full-page Mascot Export Progress UX (`ExportMascotDialog.vue`, `public/export-mascot.gif`).**
+  Added a Duolingo-inspired full-page export overlay across all export flows (PNG, SVG,
+  Animated SVG, GIF, Copy, 3D Animation PNG/GIF, Timeline Cycle GIF/MP4) with
+  `ImageDecoder` frame-by-frame GIF timeline scrubbing synced to export progress
+  (typing frames for `0%`–`99%`, Success reveal at `100%`), motivational microcopy,
+  progress bar, and rotating fun facts across all 4 locales.
+
+### Changed
+
+- **Performance & Lightweight Optimization (`BloubBot.vue`, `Customizer.vue`, `glass/renderer.ts`, `fluffy/renderer.ts`).**
+  Added adaptive WebGL2 throttling (`~30fps` during live 3D animation/gaze, `~12fps` at
+  idle rest) and automatic WebGL2 context recovery, kept Customizer shape thumbnails on
+  fast flat rendering, and freed decoded export GIF `ImageBitmap`s on close.
+
 ## [0.4.0] — 2026-12-12 (Elavazhagan — https://elavazhagan.me)
 
 ### Added

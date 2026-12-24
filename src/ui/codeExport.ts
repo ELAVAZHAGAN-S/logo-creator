@@ -1,4 +1,5 @@
 import { BotEngine } from '@/bot/engine'
+import type { Anim3dId } from '@/bot/animations3d'
 import { EXPRESSION_BY_ID } from '@/bot/expressions'
 import { DEFAULT_DEPTH, type MaterialId } from '@/bot/materials'
 import { DEFAULT_EYE_COLOR, getShapeRadii, resolveColor } from '@/bot/skins'
@@ -17,6 +18,7 @@ export interface CodeExportOptions {
   depth?: number
   yaw?: number
   pitch?: number
+  anim3d?: Anim3dId | null
   followCursor: boolean
   autoBlink: boolean
   idleBreath: boolean
@@ -148,6 +150,35 @@ ${eyesPaths}
       </svg>`
 }
 
+function anim3dSampleBody(id: Anim3dId, yaw: number, pitch: number): string {
+  switch (id) {
+    case 'turntable':
+      return `const p = (t % 3.6) / 3.6;\n  const a = p * Math.PI * 2;\n  return { yaw: ${yaw} + a, pitch: ${pitch} + Math.sin(a) * 0.14, scale: 1, y: 0, roll: 0, state: 'idle', mood: 'neutral' };`
+    case 'hover3d':
+      return `const p = ((t % 3.2) / 3.2) * Math.PI * 2;\n  return { yaw: ${yaw} + Math.sin(p) * 0.32, pitch: ${pitch} + Math.sin(p * 2) * 0.12, scale: 1 + Math.sin(p) * 0.025, y: Math.sin(p) * -10, roll: Math.cos(p) * 2.5, state: 'idle', mood: 'neutral', gaze: { x: Math.sin(p) * 0.35, y: Math.cos(p) * 0.2, weight: 0.7 } };`
+    case 'thinking3d':
+      return `const p = ((t % 2.8) / 2.8) * Math.PI * 2;\n  return { yaw: ${yaw} + 0.26 + Math.sin(p) * 0.16, pitch: ${pitch} + 0.2 + Math.cos(p) * 0.08, scale: 1, y: Math.sin(p) * -4, roll: 4 + Math.sin(p) * 2, state: 'thinking', mood: 'neutral', gaze: { x: 0.45, y: -0.45, weight: 0.9 } };`
+    case 'working3d':
+      return `const p = ((t % 2.4) / 2.4) * Math.PI * 2;\n  return { yaw: ${yaw} + Math.sin(p) * 0.42, pitch: ${pitch} + Math.cos(p * 2) * 0.14, scale: 1 + Math.sin(p * 2) * 0.03, y: Math.abs(Math.sin(p)) * -6, roll: Math.sin(p) * 3, state: 'working', mood: 'neutral', gaze: { x: Math.sin(p) * 0.6, y: 0.1, weight: 0.8 } };`
+    case 'listening3d':
+      return `const p = ((t % 2.2) / 2.2) * Math.PI * 2;\n  const nod = Math.sin(p * 2) * 0.08 + Math.sin(p * 4) * 0.03;\n  return { yaw: ${yaw} - 0.24 + Math.sin(p) * 0.06, pitch: ${pitch} - 0.06 + nod, scale: 1.03 + Math.sin(p * 2) * 0.025, y: Math.sin(p * 2) * -3, roll: -7 + Math.sin(p) * 2.5, state: 'idle', mood: 'happy', gaze: { x: 0.28, y: -0.05, weight: 0.9 } };`
+    case 'scan3d':
+      return `const p = (t % 3.0) / 3.0;\n  const TAU = Math.PI * 2;\n  const sweep = Math.sin(p * TAU) * 0.85 + Math.sin(p * TAU * 3) * 0.15;\n  return { yaw: ${yaw} + sweep * 0.58, pitch: ${pitch} - 0.34 + Math.cos(p * TAU * 2) * 0.04, scale: 1, y: -6, roll: sweep * -3.5, state: 'idle', mood: 'neutral', gaze: { x: sweep * 0.9, y: 0.85, weight: 1 } };`
+    case 'celebrate3d':
+      return `const p = (t % 2.6) / 2.6;\n  const u = Math.min(1, p * 1.4);\n  const ease = u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2;\n  const TAU = Math.PI * 2;\n  return { yaw: ${yaw} + ease * TAU, pitch: ${pitch} + Math.sin(p * TAU * 2) * 0.16, scale: 1 + Math.sin(p * TAU * 2) * 0.05, y: Math.abs(Math.sin(p * TAU * 2)) * -14, roll: Math.sin(p * TAU * 2) * 5, state: 'done', mood: 'happy' };`
+    case 'nod3d':
+      return `const p = ((t % 1.4) / 1.4) * Math.PI * 2;\n  const nod = Math.sin(p * 2) * (p < Math.PI * 1.6 ? 1 : 0.35);\n  return { yaw: ${yaw}, pitch: ${pitch} - 0.26 * nod, scale: 1, y: Math.max(0, nod) * 4, roll: 0, state: 'idle', mood: 'happy' };`
+    case 'shake3d':
+      return `const p = (t % 1.2) / 1.2;\n  const osc = Math.sin(p * Math.PI * 6) * Math.max(0, 1 - p * 0.65);\n  return { yaw: ${yaw} + osc * 0.48, pitch: ${pitch} + 0.05, scale: 1, y: 0, roll: osc * -4, state: 'idle', mood: 'neutral', gaze: { x: -osc * 0.5, y: 0, weight: 0.8 } };`
+    case 'peek3d':
+      return `const p = (t % 2.4) / 2.4;\n  const side = Math.sin(p * Math.PI * 2);\n  return { yaw: ${yaw} + side * 0.78, pitch: ${pitch} - 0.14 * Math.abs(side), scale: 1 - Math.abs(side) * 0.04, y: 0, roll: side * 7, state: 'idle', mood: 'happy', gaze: { x: -side * 0.8, y: 0.05, weight: 1 } };`
+    case 'bounce3d':
+      return `const p = (t % 1.6) / 1.6;\n  const s = Math.sin(p * Math.PI * 2);\n  return { yaw: ${yaw} + s * 0.24, pitch: ${pitch} + Math.cos(p * Math.PI * 2) * 0.16, scale: 1 + Math.sin(p * Math.PI * 4) * 0.08, y: -Math.abs(s) * 16, roll: s * 6, state: 'idle', mood: 'happy' };`
+    case 'alert3d':
+      return `const p = ((t % 1.8) / 1.8) * Math.PI * 2;\n  return { yaw: ${yaw} + Math.sin(p * 2) * 0.22, pitch: ${pitch} + 0.14 + Math.cos(p * 2) * 0.1, scale: 1 + Math.sin(p * 4) * 0.03, y: 0, roll: Math.sin(p * 2) * -4, state: 'blocked', mood: 'neutral' };`
+  }
+}
+
 function generateStudio3dCode(
   format: CodeFormat,
   opts: CodeExportOptions,
@@ -174,6 +205,15 @@ function generateStudio3dCode(
       : ''
   const matValue = isGlass ? 'glass' : isFluffy ? 'fluffy' : "'flat'"
   const viewLine = yaw !== 0 || pitch !== 0 ? `\n      view: { yaw: ${yaw}, pitch: ${pitch} },` : ''
+  const animComment = opts.anim3d ? `\n// 3D Animation preset: ${opts.anim3d}` : ''
+  const animLoop = (indent: string, hostExpr: string, cleanup = false) => {
+    if (!opts.anim3d) return ''
+    const body = anim3dSampleBody(opts.anim3d, yaw, pitch)
+      .split('\n')
+      .map((line) => `${indent}  ${line}`)
+      .join('\n')
+    return `\n${indent}const samplePose = (t) => {\n${body}\n${indent}};\n${indent}let raf = 0;\n${indent}const start = performance.now();\n${indent}const tick = (now) => {\n${indent}  const pose = samplePose((now - start) / 1000);\n${indent}  avatar.update({\n${indent}    view: { yaw: pose.yaw, pitch: pose.pitch },\n${indent}    state: pose.state,\n${indent}    mood: pose.mood,${opts.followCursor ? '' : '\n' + indent + '    ...(pose.gaze ? { gaze: pose.gaze } : {}),'} \n${indent}  });\n${indent}  if (${hostExpr}) ${hostExpr}.style.transform = \`translateY(\${pose.y.toFixed(1)}px) scale(\${pose.scale.toFixed(4)}) rotate(\${pose.roll.toFixed(2)}deg)\`;\n${indent}  raf = requestAnimationFrame(tick);\n${indent}};\n${indent}raf = requestAnimationFrame(tick);${cleanup ? `\n${indent}return () => { cancelAnimationFrame(raf); avatar.destroy(); };` : ''}`
+  }
 
   if (format === 'html') {
     const cdnMat = isGlass ? '/materials/glass' : isFluffy ? '/materials/fluffy' : ''
@@ -185,8 +225,9 @@ function generateStudio3dCode(
   import { mountAvatar } from 'https://esm.sh/open-bot-avatar/dom';${cdnMat ? `\n  import { ${matExpr} } from 'https://esm.sh/open-bot-avatar${cdnMat}';` : ''}
 
   const definition = ${defJson};
+  const host = document.querySelector('#bot-avatar');
 
-  mountAvatar(document.querySelector('#bot-avatar'), {
+  const avatar = mountAvatar(host, {
     definition,
     color: '${geo.bodyFill}',
     eyeColor: '${eyeColor}',
@@ -195,7 +236,7 @@ function generateStudio3dCode(
     mood: '${mood}',
     followPointer: ${opts.followCursor},
     reducedMotion: ${!opts.idleBreath && !opts.autoBlink},
-  });
+  });${animLoop('  ', 'host')}
 </script>`
   }
 
@@ -205,7 +246,7 @@ function generateStudio3dCode(
       ? `: { size?: number; className?: string }`
       : ''
     const refType = isTs ? `<HTMLDivElement>(null)` : `(null)`
-    return `// Install: pnpm add open-bot-avatar
+    return `// Install: pnpm add open-bot-avatar${animComment}
 import { useEffect, useRef } from 'react';
 import { mountAvatar } from 'open-bot-avatar/dom';${matImport ? `\n${matImport};` : ''}
 
@@ -226,8 +267,7 @@ export function BloubBot({ size = 240, className = '' }${propsType}) {
       mood: '${mood}',
       followPointer: ${opts.followCursor},
       reducedMotion: ${!opts.idleBreath && !opts.autoBlink},
-    });
-    return () => avatar.destroy();
+    });${opts.anim3d ? animLoop('    ', 'el', true).replace('(t) =>', isTs ? '(t: number) =>' : '(t) =>').replace('(now) =>', isTs ? '(now: number) =>' : '(now) =>') : '\n    return () => avatar.destroy();'}
   }, []);
 
   return (
@@ -248,6 +288,7 @@ import { mountAvatar, type MountedAvatar } from 'open-bot-avatar/dom';${matImpor
 const props = withDefaults(defineProps<{ size?: number }>(), { size: 240 });
 const hostRef = ref<HTMLDivElement | null>(null);
 let avatar: MountedAvatar | null = null;
+let raf = 0;
 
 const DEFINITION = ${defJson};
 
@@ -262,10 +303,11 @@ onMounted(() => {
     mood: '${mood}',
     followPointer: ${opts.followCursor},
     reducedMotion: ${!opts.idleBreath && !opts.autoBlink},
-  });
+  });${opts.anim3d ? animLoop('  ', 'hostRef.value').replace('let raf = 0;\n  ', '').replace('(t) =>', '(t: number) =>').replace('(now) =>', '(now: number) =>').replace(/avatar\./g, 'avatar?.') : ''}
 });
 
 onBeforeUnmount(() => {
+  cancelAnimationFrame(raf);
   avatar?.destroy();
 });
 </script>

@@ -47,8 +47,6 @@ const PREVIEW_AT = 1
         :eye-color="eyeColor"
         :eye-scale="eyeScale"
         :expression="expression"
-        :material="material"
-        :depth="depth"
         :frozen-at="PREVIEW_AT"
         @click="shape = s.id"
       />
@@ -62,8 +60,6 @@ const PREVIEW_AT = 1
           :color="color"
           :eye-color="eyeColor"
           :expression="expression"
-          :material="material"
-          :depth="depth"
           :frozen-at="PREVIEW_AT"
           @click="shape = cs.id"
         />

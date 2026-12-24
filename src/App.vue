@@ -8,7 +8,9 @@ import ExportBar from '@/components/ExportBar.vue'
 import CycleDialog from '@/components/CycleDialog.vue'
 import CodeDialog from '@/components/CodeDialog.vue'
 import CodeExportBar from '@/components/CodeExportBar.vue'
+import ExportMascotDialog from '@/components/ExportMascotDialog.vue'
 import GifDialog from '@/components/GifDialog.vue'
+import Panel3DAnimations from '@/components/Panel3DAnimations.vue'
 import PupilLogo from '@/components/PupilLogo.vue'
 import ShapeDialog from '@/components/ShapeDialog.vue'
 import ShapeImportDialog from '@/components/ShapeImportDialog.vue'
@@ -62,6 +64,7 @@ import {
   type Cycle
 } from '@/bot/cycles'
 import { DEFAULT_EXPRESSION, EXPRESSION_BY_ID } from '@/bot/expressions'
+import { ANIMATION_3D_BY_ID, DEFAULT_ANIM_3D, type Anim3dId } from '@/bot/animations3d'
 import {
   DEFAULT_DEPTH,
   DEFAULT_MATERIAL,
@@ -564,6 +567,16 @@ const depth = ref<number>(
 )
 const yaw = ref(0)
 const pitch = ref(0)
+const anim3d = ref<Anim3dId>(DEFAULT_ANIM_3D)
+const anim3dPlaying = ref(true)
+const anim3dSpeed = ref(1)
+const anim3dFollow = ref(true)
+const material3d = computed<MaterialId>({
+  get: () => (material.value === 'flat' ? '3d' : material.value),
+  set: (v) => {
+    material.value = v
+  }
+})
 const bgColor = ref(stored('fond', '#f9f9f9', (v) => v === '#f9f9f9' || isValidColor(v)))
 const resolvedBgColor = computed(() =>
   bgColor.value === '#f9f9f9' ? '#f9f9f9' : resolveColor(bgColor.value)
@@ -788,6 +801,12 @@ const avancementCycle = ref<number | null>(null)
 const erreurCycle = ref(false)
 /** De quoi abandonner l'encodage en cours. */
 let abandonCycle: AbortController | null = null
+const exportUi = ref<{ open: boolean; title: string; progress: number; canCancel: boolean }>({
+  open: false,
+  title: '',
+  progress: 0,
+  canCancel: false
+})
 
 /**
  * Exporte le MONTAGE, pas l'avatar : c'est le cycle courant qui est rejoue hors
@@ -812,11 +831,22 @@ async function exporteCycle() {
     expression: expression.value,
     material: 'flat' as const
   }
-  const suit = (fait: number, total: number) => (avancementCycle.value = fait / total)
+  const suit = (fait: number, total: number) => {
+    const p = fait / total
+    avancementCycle.value = p
+    exportUi.value.progress = p
+  }
 
   avancementCycle.value = 0
+  const mp4 = format === 'mp4'
+  dialogueCycle.value = false
+  exportUi.value = {
+    open: true,
+    title: mp4 ? t('exporting.titleMp4') : t('exporting.titleGif'),
+    progress: 0,
+    canCancel: true
+  }
   try {
-    const mp4 = format === 'mp4'
     // La video n'a pas d'alpha : elle impose le blanc. Le GIF, lui, garde le choix.
     const fichier = mp4
       ? await cycleVersMp4(reglages, blocs, taille, images, pas, BLANC, suit, controle.signal)
@@ -830,13 +860,17 @@ async function exporteCycle() {
           suit,
           controle.signal
         )
+    exportUi.value.progress = 1
     telecharge(fichier, nomFichier(nomDeCycle(cycle.value), '', '', mp4 ? 'mp4' : 'gif'))
-    dialogueCycle.value = false
   } catch (e) {
     // Un abandon n'est pas un echec : on ne signale pas a quelqu'un qu'il a obtenu ce
     // qu'il demandait.
-    if (!(e instanceof Abandon)) erreurCycle.value = true
+    if (!(e instanceof Abandon)) {
+      erreurCycle.value = true
+      dialogueCycle.value = true
+    }
   } finally {
+    exportUi.value.open = false
     avancementCycle.value = null
     abandonCycle = null
   }
@@ -883,6 +917,7 @@ async function quickCopyCode() {
       depth: depth.value,
       yaw: yaw.value,
       pitch: pitch.value,
+      anim3d: anim3d.value,
       followCursor: true,
       autoBlink: true,
       idleBreath: true
@@ -920,13 +955,34 @@ async function exporte(id: ActionId, confirme = false) {
   }
   const action = ACTION_BY_ID.get(id)
   const svg = bot.value?.getSvg?.() ?? (bot.value?.$el as SVGSVGElement | null | undefined)
-  const studioCanvas = bot.value?.getCanvas?.() ?? null
   if (!action || !svg) return
+  const studioCanvas =
+    action.extension === 'png' || action.mode === 'copieImage'
+      ? (bot.value?.capturePngCanvas?.(action.taille) ?? bot.value?.getCanvas?.() ?? null)
+      : (bot.value?.getCanvas?.() ?? null)
 
   clearTimeout(confirmation)
   etatExport.value = 'occupe'
   const nom = () =>
     nomFichier(shape.value, expression.value, color.value, action.extension, action.suffixe)
+  const titleKey =
+    action.mode === 'anime'
+      ? 'exporting.titleAnime'
+      : action.mode === 'gif'
+        ? 'exporting.titleGif'
+        : action.mode === 'copieImage' || action.mode === 'copieTexte'
+          ? 'exporting.titleCopy'
+          : action.extension === 'svg'
+            ? 'exporting.titleSvg'
+            : 'exporting.titlePng'
+  exportUi.value = { open: true, title: t(titleKey), progress: 0.12, canCancel: false }
+  const suitExport = (fait: number, total: number) => {
+    exportUi.value.progress = fait / total
+  }
+  const finishBar = async () => {
+    exportUi.value.progress = 1
+    await new Promise((r) => setTimeout(r, 1100))
+  }
   try {
     if (action.mode === 'anime') {
       // L'animation ne part PAS du SVG affiche : elle est rejouee depuis le debut
@@ -942,37 +998,54 @@ async function exporte(id: ActionId, confirme = false) {
         yaw: yaw.value,
         pitch: pitch.value
       }
-      telecharge(await versSvgAnime(reglages, action.taille, ANIM_IMAGES, ANIM_PAS), nom())
+      telecharge(
+        await versSvgAnime(reglages, action.taille, ANIM_IMAGES, ANIM_PAS, suitExport),
+        nom()
+      )
+      await finishBar()
       etatExport.value = 'exporte'
     } else if (action.mode === 'gif') {
+      const is3dAnim = view.value === 'animations3d'
+      const dur3d = ANIMATION_3D_BY_ID.get(anim3d.value)?.duration ?? 2.4
+      const gifPas = is3dAnim ? 0.05 : GIF_PAS
+      const gifImages = is3dAnim ? Math.max(12, Math.round(dur3d / gifPas)) : GIF_IMAGES
       const reglages = {
         shape: shape.value,
         color: color.value,
         eyeColor: eyeColor.value,
         eyeScale: eyeScale.value,
         expression: expression.value,
-        material: material.value,
+        material: is3dAnim ? material3d.value : material.value,
         depth: depth.value,
         yaw: yaw.value,
-        pitch: pitch.value
+        pitch: pitch.value,
+        anim3d: is3dAnim ? anim3d.value : null
       }
       const fond = couleurDeFond(fondGif.value)
-      telecharge(await versGifAnime(reglages, action.taille, GIF_IMAGES, GIF_PAS, fond), nom())
+      telecharge(
+        await versGifAnime(reglages, action.taille, gifImages, gifPas, fond, suitExport),
+        nom()
+      )
+      await finishBar()
       etatExport.value = 'exporte'
     } else {
       const markup = svgAutonome(svg, action.taille)
+      exportUi.value.progress = 0.5
       if (action.mode === 'copieImage') {
         // Le blob part en PROMESSE et non attendu ici : cf. `copie` dans capture.ts.
         await copie(versPng(markup, action.taille, studioCanvas))
+        await finishBar()
         etatExport.value = 'copie'
       } else if (action.mode === 'copieTexte') {
         await copieTexte(markup)
+        await finishBar()
         etatExport.value = 'copie'
       } else {
         const fichier =
           action.extension === 'svg'
             ? new Blob([markup], { type: 'image/svg+xml' })
             : await versPng(markup, action.taille, studioCanvas)
+        await finishBar()
         telecharge(fichier, nom())
         etatExport.value = 'exporte'
       }
@@ -981,6 +1054,8 @@ async function exporte(id: ActionId, confirme = false) {
     // Un refus du presse-papiers ou un encodage impossible ne doit pas laisser
     // la barre bloquee sur « occupe ».
     etatExport.value = 'erreur'
+  } finally {
+    exportUi.value.open = false
   }
   confirmation = setTimeout(() => (etatExport.value = 'pret'), CONFIRMATION_MS)
 }
@@ -1183,11 +1258,14 @@ watch(
             :eye-color="eyeColor"
             :eye-scale="eyeScale"
             :expression="humeur ?? expression"
-            :material="view === 'animations' ? 'flat' : material"
+            :material="view === 'animations' ? 'flat' : view === 'animations3d' ? material3d : material"
             :depth="depth"
             :paper="resolvedBgColor"
+            :anim3d="view === 'animations3d' ? anim3d : null"
+            :anim3d-playing="anim3dPlaying"
+            :anim3d-speed="anim3dSpeed"
             :interactive3d="!preview && view !== 'animations'"
-            :follow="view === 'reglages' || view === 'code'"
+            :follow="view === 'reglages' || view === 'code' || (view === 'animations3d' && anim3dFollow)"
             :follow-center="view === 'code'"
             :gaze="intro ? INTRO_GAZE : null"
           />
@@ -1226,12 +1304,17 @@ watch(
           atteignable au clavier.
         -->
         <div
-          v-if="view === 'personnaliser' && !preview"
+          v-if="(view === 'personnaliser' || view === 'animations3d') && !preview"
           class="barre-export"
           :class="(nue || barreCachee) && 'barre-export--cachee'"
           :inert="nue || barreCachee"
         >
-          <ExportBar data-tour="export-bar" :etat="etatExport" @exporter="exporte" />
+          <ExportBar
+            data-tour="export-bar"
+            :etat="etatExport"
+            :raster-only="view === 'animations3d' || material !== 'flat'"
+            @exporter="exporte"
+          />
         </div>
 
         <div
@@ -1270,14 +1353,14 @@ watch(
         <!-- Export de l'AVATAR : le GIF est le seul format a demander son fond,
              voir `exporte`. -->
         <GifDialog
-          v-if="view === 'personnaliser' && !preview"
+          v-if="(view === 'personnaliser' || view === 'animations3d') && !preview"
           v-model:open="dialogueGif"
           v-model:fond="fondGif"
           @confirm="exporte('gif', true)"
         />
 
         <CodeDialog
-          v-if="view === 'code' && !preview"
+          v-if="(view === 'code' || view === 'animations3d') && !preview"
           v-model:open="dialogueCode"
           v-model:format="codeFormat"
           :shape="shape"
@@ -1285,10 +1368,11 @@ watch(
           :eye-color="eyeColor"
           :eye-scale="eyeScale"
           :expression="expression"
-          :material="material"
+          :material="view === 'animations3d' ? material3d : material"
           :depth="depth"
           :yaw="yaw"
           :pitch="pitch"
+          :anim3d="view === 'animations3d' ? anim3d : null"
         />
       </main>
 
@@ -1320,6 +1404,18 @@ watch(
             />
           </div>
         </div>
+
+        <!-- 3D animations -->
+        <Panel3DAnimations
+          v-else-if="view === 'animations3d'"
+          v-model:anim3d="anim3d"
+          v-model:playing="anim3dPlaying"
+          v-model:speed="anim3dSpeed"
+          v-model:material="material3d"
+          v-model:depth="depth"
+          v-model:follow-cursor="anim3dFollow"
+          @copy-code="dialogueCode = true"
+        />
 
         <!-- personnalisation -->
         <template v-else>
@@ -1390,6 +1486,20 @@ watch(
       :eye-scale="eyeScale"
       :expression="expression"
       @add="saveCustomShape"
+    />
+
+    <ExportMascotDialog
+      :open="exportUi.open"
+      :title="exportUi.title"
+      :progress="exportUi.progress"
+      :can-cancel="exportUi.canCancel"
+      :shape="shape"
+      :color="color"
+      :eye-color="eyeColor"
+      :eye-scale="eyeScale"
+      :material="view === 'animations' ? 'flat' : view === 'animations3d' ? material3d : material"
+      :depth="depth"
+      @cancel="annuleCycle"
     />
 
     <AppTour

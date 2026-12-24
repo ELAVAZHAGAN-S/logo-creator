@@ -32,8 +32,22 @@ const STEPS: TourStep[] = [
   { target: 'anim-panel', view: 'animations', tryIt: true, titleKey: 'tour.step8Title', bodyKey: 'tour.step8Body' },
   { target: 'timeline', view: 'animations', tryIt: true, titleKey: 'tour.step9Title', bodyKey: 'tour.step9Body' },
   {
-    target: 'rail-code',
+    target: 'rail-animations3d',
     view: 'animations',
+    waitForView: 'animations3d',
+    titleKey: 'tour.stepAnim3dNavTitle',
+    bodyKey: 'tour.stepAnim3dNavBody'
+  },
+  {
+    target: 'anim3d-panel',
+    view: 'animations3d',
+    tryIt: true,
+    titleKey: 'tour.stepAnim3dPanelTitle',
+    bodyKey: 'tour.stepAnim3dPanelBody'
+  },
+  {
+    target: 'rail-code',
+    view: 'animations3d',
     waitForView: 'code',
     titleKey: 'tour.step10Title',
     bodyKey: 'tour.step10Body'

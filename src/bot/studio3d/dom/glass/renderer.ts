@@ -617,6 +617,7 @@ function createRenderer(onContextRestored: () => void): Renderer | null {
 }
 
 let renderer: Renderer | null | undefined;
+let lastContextRetry = 0;
 
 export function renderGlass(shape: GlassShape, view: ViewBasis, look: GlassLook, scale: number): GlassImage | null {
   if (renderer === undefined) {
@@ -631,5 +632,13 @@ export function renderGlass(shape: GlassShape, view: ViewBasis, look: GlassLook,
       console.warn('open-bot-avatar: glass is unavailable, drawing flat', error);
     }
   }
-  return renderer?.(shape, view, look, scale) ?? null;
+  const res = renderer?.(shape, view, look, scale) ?? null;
+  if (!res && renderer) {
+    const now = performance.now();
+    if (now - lastContextRetry > 2000) {
+      lastContextRetry = now;
+      renderer = undefined;
+    }
+  }
+  return res;
 }
