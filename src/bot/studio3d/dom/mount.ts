@@ -34,7 +34,7 @@ export interface AvatarOptions {
   /**
    * The body's finish: 'flat' (default), or an imported material object.
    * Materials need canvas; the built-in fluffy and glass finishes also need WebGL2.
-   * Import from open-bot-avatar/materials/fluffy or open-bot-avatar/materials/glass.
+   * Import from studio3d/dom/materials/fluffy or studio3d/dom/materials/glass.
    * A material is a value, not a name: `material: "fluffy"` draws flat and warns once.
    */
   material?: AvatarMaterial;
@@ -364,7 +364,7 @@ export function mountAvatar(host: HTMLElement, initial: AvatarOptions): MountedA
     } catch (error) {
       if (!failed) {
         clear();
-        console.error('open-bot-avatar: render failed', error);
+        console.error('studio3d: render failed', error);
         failed = true;
       }
       return false;

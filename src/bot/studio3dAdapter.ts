@@ -24,7 +24,7 @@ function round2(n: number): number {
 
 /**
  * Converts a Pupil SVG bodyPath (centered at 0,0 in [-DEMI_VIEWBOX, DEMI_VIEWBOX])
- * into an Open Bot Avatar SVG path in the [0, 100] viewBox.
+ * into a Studio3D SVG path in the [0, 100] viewBox.
  */
 export function pupilPathToStudio3d(bodyPath: string): string {
   const tokens = bodyPath.match(/[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?/g)
@@ -61,7 +61,7 @@ export function pupilPathToStudio3d(bodyPath: string): string {
 const definitionCache = new Map<string, AvatarDefinition>()
 
 /**
- * Builds and validates an Open Bot Avatar `AvatarDefinition` from a Pupil
+ * Builds and validates a Studio3D `AvatarDefinition` from a Pupil
  * `bodyPath` and `eyeScale`, clamping eye scale if a narrow shape requires it.
  */
 export function buildStudio3dDefinition(opts: {
@@ -238,7 +238,7 @@ function drawCustom3dEyes(
 }
 
 /**
- * Renders one frame of a Pupil avatar into an Open Bot Avatar `CanvasSurface`
+ * Renders one frame of a Pupil avatar into a Studio3D `CanvasSurface`
  * using `avatarFrame` + `paintCanvas` (3D stacked slices, Glass, or Fluffy).
  */
 export function renderStudio3dToSurface(surface: CanvasSurface, params: Studio3dRenderParams): void {

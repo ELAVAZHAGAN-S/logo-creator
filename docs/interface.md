@@ -132,3 +132,28 @@ rather than bare arrows for the move, because a card is a button inside a list a
 there are expected to navigate. **The focus follows the card being moved** — otherwise the
 next press pushes a different one — which means waiting a tick, since the list is rebuilt
 and the destination button does not exist yet.
+
+## Whole-site Background Colour Picker & Contrast Adaptation
+
+Users can change the entire site background (`--paper`) from the Customise panel below
+**Eye colour** (persisted in `localStorage`). When a dark background is selected, `App.vue`
+automatically adapts `--ink`, `--muted`, and `--line` so UI text, borders, and controls
+remain legible.
+
+## Right-Panel Layout, Scrollbar Gutter & Logo Alignment
+
+- **Material above Expression**: In `Customizer.vue`, the **Material** selector (`Flat`,
+  `3D`, `Glass`, `Fluffy`) and **3D Depth** slider sit above **Expression**; **Expression**
+  is only shown for `Flat` and `3D` (hidden for `Glass` and `Fluffy` whose eyes are
+  volumetric).
+- **Scrollbar gutter**: Added `scrollbar-gutter: stable` and right padding in `styles.css` so
+  the right-panel scrollbar sits in the outer gutter instead of overlapping swatches and cards.
+- **Logo & intro alignment**: Fixed horizontal centering of the bot ball above the `ı` stem
+  in `PupilLogo.vue` and the initial intro animation in `App.vue`.
+
+## Interactive Guided Tour (`AppTour.vue`)
+
+The guided tour covers Shapes & Image Import, Materials & 3D Depth, Background Color,
+Animations & Timeline, the **3D Animations Studio** (`rail-animations3d` + `anim3d-panel`),
+and Component Code Export (`rail-code` + `code-bar`), with `tryIt` interactive steps and full
+4-language support.

@@ -238,3 +238,38 @@ what it does is never expose 4:4:4.
 Measured on the default cycle (31.2 s): MP4 936 frames at 1024², 5.48 MB in ~4 s; GIF 624 frames
 at 320², 1.5 MB in ~16 s. Real-time recording via `MediaRecorder` would have been dependency-free
 but takes the full 31.2 s, which is why the encoder won.
+
+## 3D, Glass & Fluffy PNG Export (`capturePngCanvas`)
+
+When `material !== 'flat'`, `<BloubBot>` hides its SVG body (`<g v-if="!useStudio3d">`) and
+renders via `studio3d` onto an offscreen-positioned 2D/WebGL2 `surface.canvas`.
+
+**Problem**: Grabbing the live DOM `surface.canvas` directly in `versPng` caused two issues:
+1. If `surface.canvas` was unmounted, resized, or occluded, the SVG alone serialized to an
+   **empty transparent 1024×1024 PNG**.
+2. `paintFrame()` crops `surface.canvas` using `fitSquare()` with non-zero `surface.left` /
+   `surface.top` offsets and applies `anim3d` pose motion via CSS `transform` on `studioHost`,
+   so `ctx.drawImage(studioCanvas, 0, 0, taille, taille)` stretched/misaligned the render.
+
+**Fix**: `BloubBot.vue` now exposes `capturePngCanvas(taille)`, which mounts a temporary
+offscreen `CanvasSurface` at exact `taille / dpr` scale, renders the current 3D/Glass/Fluffy
+frame with `exportSurface.left`/`top` alignment and any active `pose3d` transform (`offsetY`,
+`rollDeg`, `scale`) baked into a `taille × taille` canvas, and calls `releaseCanvas()`
+immediately in a `finally` block. `ExportBar.vue` also enables `raster-only` in 3D/Glass/Fluffy
+and 3D Animations modes so SVG-only formats (`SVG`, `Animated SVG`, `Copy SVG`) are hidden.
+
+## Full-page Mascot Export Progress UX (`ExportMascotDialog.vue`)
+
+**Tech & Design**: Inspired by Duolingo's loading UX, all exports (PNG, SVG, Animated SVG,
+GIF, Copy, 3D Animation PNG/GIF, Timeline GIF/MP4) show a full-page centered overlay with
+`public/export-mascot.gif`, a live progress bar, motivational microcopy, and rotating fun
+facts localized across all 4 languages.
+
+**Problems & Fixes**:
+- **Timeline sync**: A looping `<img>` GIF plays independently of export progress and can show
+  the "Success!" reveal before the export finishes. We used the browser's `ImageDecoder` API
+  to decode `export-mascot.gif` into `ImageBitmap` frames and scrub them proportionally:
+  `0%`–`99%` loops through the typing frames, and `100%` jumps to the Success reveal frames
+  (with a plain `<img>` fallback if `ImageDecoder` is unavailable).
+- **Memory cleanup**: Decoded `ImageBitmap` frames are explicitly freed via `.close()` when
+  the dialog closes or unmounts.

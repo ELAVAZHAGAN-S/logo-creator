@@ -2,9 +2,9 @@
  * Surface finish / material variations for the bot body.
  *
  * - `flat`: Pupil's native 2D SVG morphing renderer.
- * - `3d`: Open Bot Avatar stacked cross-section 3D renderer.
- * - `glass`: Open Bot Avatar WebGL2 refracting/reflecting tinted glass shader.
- * - `fluffy`: Open Bot Avatar WebGL2 volumetric fur shader.
+ * - `3d`: Studio3D stacked cross-section 3D renderer.
+ * - `glass`: Studio3D WebGL2 refracting/reflecting tinted glass shader.
+ * - `fluffy`: Studio3D WebGL2 volumetric fur shader.
  */
 export type MaterialId = 'flat' | '3d' | 'glass' | 'fluffy'
 

@@ -629,7 +629,7 @@ export function renderGlass(shape: GlassShape, view: ViewBasis, look: GlassLook,
         requestFrame();
       });
     } catch (error) {
-      console.warn('open-bot-avatar: glass is unavailable, drawing flat', error);
+      console.warn('studio3d: glass is unavailable, drawing flat', error);
     }
   }
   const res = renderer?.(shape, view, look, scale) ?? null;

@@ -11,7 +11,7 @@ import {
 import { avatarFrame, validateAvatar } from './studio3d/index.ts'
 
 describe('studio3dAdapter', () => {
-  it('converts Pupil bodyPath to a valid 0..100 Open Bot Avatar definition for all built-in shapes', () => {
+  it('converts Pupil bodyPath to a valid 0..100 Studio3D definition for all built-in shapes', () => {
     for (const s of SHAPES) {
       const engine = new BotEngine(RAYON, 'idle', getShapeRadii(s.id))
       const frame = engine.sample(1)

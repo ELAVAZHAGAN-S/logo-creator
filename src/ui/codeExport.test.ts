@@ -40,7 +40,7 @@ describe('codeExport', () => {
     expect(code).toContain('<template>')
   })
 
-  it('generates open-bot-avatar code for 3d, glass, and fluffy materials', () => {
+  it('generates self-contained canvas code for 3d, glass, and fluffy materials without external imports', () => {
     const glassTsx = generateComponentCode('tsx', {
       ...OPTS,
       material: 'glass',
@@ -48,17 +48,21 @@ describe('codeExport', () => {
       yaw: 0.3,
       pitch: -0.1
     })
-    expect(glassTsx).toContain("from 'open-bot-avatar/dom'")
-    expect(glassTsx).toContain("from 'open-bot-avatar/materials/glass'")
-    expect(glassTsx).toContain('depth: 8')
-    expect(glassTsx).toContain('material: glass')
+    expect(glassTsx).not.toContain('esm.sh')
+    expect(glassTsx).not.toContain('pnpm add')
+    expect(glassTsx).toContain("const MATERIAL = 'glass'")
+    expect(glassTsx).toContain('const DEPTH = 8')
+    expect(glassTsx).toContain('mountBot3D')
 
     const fluffyVue = generateComponentCode('vue', {
       ...OPTS,
       material: 'fluffy',
-      depth: 6
+      depth: 6,
+      anim3d: 'scan3d'
     })
-    expect(fluffyVue).toContain("from 'open-bot-avatar/materials/fluffy'")
-    expect(fluffyVue).toContain('material: fluffy')
+    expect(fluffyVue).not.toContain('esm.sh')
+    expect(fluffyVue).not.toContain('pnpm add')
+    expect(fluffyVue).toContain("const MATERIAL = 'fluffy'")
+    expect(fluffyVue).toContain('samplePose')
   })
 })

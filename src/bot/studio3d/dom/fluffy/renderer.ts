@@ -522,7 +522,7 @@ export function renderFluffy(shape: FluffyShape, view: ViewBasis, look: FluffyLo
         requestFrame();
       });
     } catch (error) {
-      console.warn('open-bot-avatar: fluffy is unavailable, drawing flat', error);
+      console.warn('studio3d: fluffy is unavailable, drawing flat', error);
     }
   }
   const res = renderer?.(shape, view, look, scale) ?? null;

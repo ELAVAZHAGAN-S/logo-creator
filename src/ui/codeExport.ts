@@ -2,8 +2,7 @@ import { BotEngine } from '@/bot/engine'
 import type { Anim3dId } from '@/bot/animations3d'
 import { EXPRESSION_BY_ID } from '@/bot/expressions'
 import { DEFAULT_DEPTH, type MaterialId } from '@/bot/materials'
-import { DEFAULT_EYE_COLOR, getShapeRadii, resolveColor } from '@/bot/skins'
-import { buildStudio3dDefinition, moodForExpression } from '@/bot/studio3dAdapter'
+import { DEFAULT_EYE_COLOR, getShapeRadii, mixHex, resolveColor } from '@/bot/skins'
 import { DEMI_VIEWBOX, RAYON } from '@/bot/repere'
 
 export type CodeFormat = 'html' | 'jsx' | 'tsx' | 'vue'
@@ -184,95 +183,226 @@ function generateStudio3dCode(
   opts: CodeExportOptions,
   geo: ReturnType<typeof sampleGeometry>
 ): string {
-  const def = buildStudio3dDefinition({
-    id: opts.shape,
-    name: opts.shape,
-    bodyPath: geo.frame.bodyPath,
-    eyeScale: opts.eyeScale
-  })
-  const defJson = JSON.stringify(def, null, 2)
   const depth = opts.depth ?? DEFAULT_DEPTH
   const yaw = +(opts.yaw ?? 0).toFixed(3)
   const pitch = +(opts.pitch ?? 0).toFixed(3)
-  const mood = moodForExpression(opts.expression)
   const eyeColor = geo.eyeFill ?? '#151515'
-  const isGlass = opts.material === 'glass'
-  const isFluffy = opts.material === 'fluffy'
-  const matImport = isGlass
-    ? `import { glass } from 'open-bot-avatar/materials/glass'`
-    : isFluffy
-      ? `import { fluffy } from 'open-bot-avatar/materials/fluffy'`
-      : ''
-  const matValue = isGlass ? 'glass' : isFluffy ? 'fluffy' : "'flat'"
-  const viewLine = yaw !== 0 || pitch !== 0 ? `\n      view: { yaw: ${yaw}, pitch: ${pitch} },` : ''
-  const animComment = opts.anim3d ? `\n// 3D Animation preset: ${opts.anim3d}` : ''
-  const animLoop = (indent: string, hostExpr: string, cleanup = false) => {
-    if (!opts.anim3d) return ''
-    const body = anim3dSampleBody(opts.anim3d, yaw, pitch)
-      .split('\n')
-      .map((line) => `${indent}  ${line}`)
-      .join('\n')
-    return `\n${indent}const samplePose = (t) => {\n${body}\n${indent}};\n${indent}let raf = 0;\n${indent}const start = performance.now();\n${indent}const tick = (now) => {\n${indent}  const pose = samplePose((now - start) / 1000);\n${indent}  avatar.update({\n${indent}    view: { yaw: pose.yaw, pitch: pose.pitch },\n${indent}    state: pose.state,\n${indent}    mood: pose.mood,${opts.followCursor ? '' : '\n' + indent + '    ...(pose.gaze ? { gaze: pose.gaze } : {}),'} \n${indent}  });\n${indent}  if (${hostExpr}) ${hostExpr}.style.transform = \`translateY(\${pose.y.toFixed(1)}px) scale(\${pose.scale.toFixed(4)}) rotate(\${pose.roll.toFixed(2)}deg)\`;\n${indent}  raf = requestAnimationFrame(tick);\n${indent}};\n${indent}raf = requestAnimationFrame(tick);${cleanup ? `\n${indent}return () => { cancelAnimationFrame(raf); avatar.destroy(); };` : ''}`
+  const edgeColor = mixHex(geo.bodyFill, '#000000', 0.36)
+  const highlightColor = mixHex(geo.bodyFill, '#ffffff', 0.45)
+  const mat = opts.material === 'glass' ? 'glass' : opts.material === 'fluffy' ? 'fluffy' : '3d'
+  const eyeSpecs = geo.frame.eyes.map((e) => {
+    const { rotMatrix, ex, ey } = splitEyeMatrix(e.matrix)
+    const m = rotMatrix.match(/^matrix\(([^,]+),([^,]+),([^,]+),([^,]+),0,0\)$/)
+    return {
+      d: e.d,
+      ex: Number(ex),
+      ey: Number(ey),
+      a: m ? Number(m[1]) : 1,
+      b: m ? Number(m[2]) : 0,
+      c: m ? Number(m[3]) : 0,
+      dMat: m ? Number(m[4]) : 1,
+      alpha: +e.alpha.toFixed(3)
+    }
+  })
+
+  const animBlock = opts.anim3d
+    ? `const samplePose = (t) => {\n  ${anim3dSampleBody(opts.anim3d, yaw, pitch).split('\n').join('\n  ')}\n};`
+    : ''
+
+  const sharedEngine = `const BODY_PATH = ${JSON.stringify(geo.frame.bodyPath)};
+const EYES = ${JSON.stringify(eyeSpecs)};
+const BODY_COLOR = '${geo.bodyFill}';
+const EDGE_COLOR = '${edgeColor}';
+const HIGHLIGHT_COLOR = '${highlightColor}';
+const EYE_COLOR = '${eyeColor}';
+const MATERIAL = '${mat}';
+const DEPTH = ${depth};
+const BASE_YAW = ${yaw};
+const BASE_PITCH = ${pitch};
+const FOLLOW_CURSOR = ${opts.followCursor};
+const AUTO_BLINK = ${opts.autoBlink};
+const IDLE_BREATH = ${opts.idleBreath};
+${animBlock ? `\n${animBlock}\n` : ''}
+function mountBot3D(canvas) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return () => {};
+  const body = new Path2D(BODY_PATH);
+  const eyePaths = EYES.map((e) => ({ ...e, path: new Path2D(e.d) }));
+  let gx = 0, gy = 0, tgx = 0, tgy = 0;
+  let raf = 0;
+  const start = performance.now();
+  let lastBlink = start;
+
+  const onMove = (e) => {
+    if (!FOLLOW_CURSOR) return;
+    const r = canvas.getBoundingClientRect();
+    const dx = (e.clientX - (r.left + r.width / 2)) / Math.max(r.width, 220);
+    const dy = (e.clientY - (r.top + r.height / 2)) / Math.max(r.height, 220);
+    tgx = Math.max(-1, Math.min(1, dx));
+    tgy = Math.max(-1, Math.min(1, dy));
+  };
+  const onLeave = () => { tgx = 0; tgy = 0; };
+  if (FOLLOW_CURSOR) {
+    window.addEventListener('pointermove', onMove, { passive: true });
+    document.addEventListener('pointerleave', onLeave);
   }
 
+  const draw = (now) => {
+    const t = (now - start) / 1000;
+    gx += (tgx - gx) * 0.12;
+    gy += (tgy - gy) * 0.12;
+    if (AUTO_BLINK && now - lastBlink > 3400) lastBlink = now;
+    const bt = now - lastBlink;
+    const blink = AUTO_BLINK && bt < 160 ? Math.max(0.08, Math.abs(bt / 80 - 1)) : 1;
+    const breath = IDLE_BREATH ? 1 + Math.sin(t * 2.2) * 0.014 : 1;
+
+    ${opts.anim3d ? 'const pose = samplePose(t);' : 'const pose = { yaw: BASE_YAW, pitch: BASE_PITCH, scale: 1, y: 0, roll: 0, gaze: null };'}
+    const yaw = pose.yaw + (FOLLOW_CURSOR ? gx * 0.28 : 0);
+    const pitch = Math.max(-0.9, Math.min(0.9, pose.pitch + (FOLLOW_CURSOR ? gy * 0.2 : 0)));
+    const gazeX = (pose.gaze ? pose.gaze.x : gx) * 14;
+    const gazeY = (pose.gaze ? pose.gaze.y : gy) * 11;
+
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const css = canvas.clientWidth || 240;
+    const px = Math.round(css * dpr);
+    if (canvas.width !== px || canvas.height !== px) { canvas.width = px; canvas.height = px; }
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, px, px);
+    const s = (px / 320) * pose.scale;
+    ctx.translate(px / 2, px / 2 + (pose.y / 240) * px);
+    ctx.rotate((pose.roll * Math.PI) / 180);
+    ctx.scale(s * Math.max(0.35, Math.cos(yaw)), s * Math.max(0.35, Math.cos(pitch)) * breath);
+
+    const extX = -Math.sin(yaw) * Math.cos(pitch) * DEPTH * 1.5;
+    const extY = -Math.sin(pitch) * DEPTH * 1.5;
+    const slices = Math.max(2, Math.round(DEPTH * 2) + 2);
+
+    if (MATERIAL === 'fluffy') {
+      ctx.save();
+      ctx.shadowColor = BODY_COLOR;
+      ctx.shadowBlur = 14;
+      for (let i = slices; i >= 1; i--) {
+        const k = i / slices;
+        ctx.save();
+        ctx.translate(extX * k, extY * k);
+        ctx.fillStyle = i === slices ? EDGE_COLOR : BODY_COLOR;
+        ctx.fill(body);
+        ctx.restore();
+      }
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = HIGHLIGHT_COLOR;
+      ctx.globalAlpha = 0.28;
+      ctx.stroke(body);
+      ctx.restore();
+    } else if (MATERIAL === 'glass') {
+      for (let i = slices; i >= 1; i--) {
+        const k = i / slices;
+        ctx.save();
+        ctx.translate(extX * k, extY * k);
+        ctx.globalAlpha = 0.08 + (1 - k) * 0.06;
+        ctx.fillStyle = BODY_COLOR;
+        ctx.fill(body);
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = BODY_COLOR;
+      ctx.fill(body);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = HIGHLIGHT_COLOR;
+      ctx.globalAlpha = 0.8;
+      ctx.stroke(body);
+      ctx.restore();
+    } else {
+      for (let i = slices; i >= 1; i--) {
+        const k = i / slices;
+        ctx.save();
+        ctx.translate(extX * k, extY * k);
+        ctx.fillStyle = EDGE_COLOR;
+        ctx.fill(body);
+        ctx.restore();
+      }
+      ctx.fillStyle = BODY_COLOR;
+      ctx.fill(body);
+    }
+
+    ctx.save();
+    ctx.translate(extX * (MATERIAL === 'glass' ? 0.35 : 0) + gazeX, extY * (MATERIAL === 'glass' ? 0.35 : 0) + gazeY);
+    ctx.fillStyle = EYE_COLOR;
+    for (const eye of eyePaths) {
+      if (eye.alpha <= 0.01) continue;
+      ctx.save();
+      ctx.globalAlpha = eye.alpha;
+      ctx.translate(eye.ex, eye.ey);
+      ctx.transform(eye.a, eye.b, eye.c, eye.dMat, 0, 0);
+      ctx.scale(1, blink);
+      ctx.fill(eye.path);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    if (MATERIAL === 'glass') {
+      ctx.save();
+      ctx.clip(body);
+      const grad = ctx.createLinearGradient(-110, -130, 60, 40);
+      grad.addColorStop(0, 'rgba(255,255,255,0.52)');
+      grad.addColorStop(0.45, 'rgba(255,255,255,0.08)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grad;
+      ctx.fill(body);
+      ctx.restore();
+    }
+
+    raf = requestAnimationFrame(draw);
+  };
+
+  raf = requestAnimationFrame(draw);
+  return () => {
+    cancelAnimationFrame(raf);
+    window.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerleave', onLeave);
+  };
+}`
+
   if (format === 'html') {
-    const cdnMat = isGlass ? '/materials/glass' : isFluffy ? '/materials/fluffy' : ''
-    const matExpr = isGlass ? 'glass' : isFluffy ? 'fluffy' : "'flat'"
-    return `<!-- Install: npm install open-bot-avatar (or use an import map / bundler) -->
-<div id="bot-avatar" class="inline-block size-60"></div>
+    return `<!-- Self-contained ${mat.toUpperCase()} Canvas Bot (no external dependencies) -->
+<canvas id="bot-avatar" class="inline-block size-60 select-none"></canvas>
 
-<script type="module">
-  import { mountAvatar } from 'https://esm.sh/open-bot-avatar/dom';${cdnMat ? `\n  import { ${matExpr} } from 'https://esm.sh/open-bot-avatar${cdnMat}';` : ''}
+<script>
+${sharedEngine}
 
-  const definition = ${defJson};
-  const host = document.querySelector('#bot-avatar');
-
-  const avatar = mountAvatar(host, {
-    definition,
-    color: '${geo.bodyFill}',
-    eyeColor: '${eyeColor}',
-    depth: ${depth},${viewLine ? `\n    view: { yaw: ${yaw}, pitch: ${pitch} },` : ''}
-    material: ${matExpr},
-    mood: '${mood}',
-    followPointer: ${opts.followCursor},
-    reducedMotion: ${!opts.idleBreath && !opts.autoBlink},
-  });${animLoop('  ', 'host')}
+mountBot3D(document.querySelector('#bot-avatar'));
 </script>`
   }
 
   if (format === 'jsx' || format === 'tsx') {
     const isTs = format === 'tsx'
-    const propsType = isTs
-      ? `: { size?: number; className?: string }`
-      : ''
-    const refType = isTs ? `<HTMLDivElement>(null)` : `(null)`
-    return `// Install: pnpm add open-bot-avatar${animComment}
+    const propsType = isTs ? ': { size?: number; className?: string }' : ''
+    const refType = isTs ? '<HTMLCanvasElement | null>(null)' : '(null)'
+    const tsEngine = isTs
+      ? sharedEngine
+          .replace('(t) =>', '(t: number) =>')
+          .replace('function mountBot3D(canvas)', 'function mountBot3D(canvas: HTMLCanvasElement)')
+          .replace('const onMove = (e)', 'const onMove = (e: PointerEvent)')
+          .replace('const draw = (now)', 'const draw = (now: number)')
+      : sharedEngine
+    return `// Self-contained ${mat.toUpperCase()} Canvas Bot (no external dependencies)${opts.anim3d ? ` — preset: ${opts.anim3d}` : ''}
 import { useEffect, useRef } from 'react';
-import { mountAvatar } from 'open-bot-avatar/dom';${matImport ? `\n${matImport};` : ''}
 
-const DEFINITION = ${defJson};
+${tsEngine}
 
 export function BloubBot({ size = 240, className = '' }${propsType}) {
-  const hostRef = useRef${refType};
+  const canvasRef = useRef${refType};
 
   useEffect(() => {
-    const el = hostRef.current;
-    if (!el) return;
-    const avatar = mountAvatar(el, {
-      definition: DEFINITION,
-      color: '${geo.bodyFill}',
-      eyeColor: '${eyeColor}',
-      depth: ${depth},${viewLine}
-      material: ${matValue},
-      mood: '${mood}',
-      followPointer: ${opts.followCursor},
-      reducedMotion: ${!opts.idleBreath && !opts.autoBlink},
-    });${opts.anim3d ? animLoop('    ', 'el', true).replace('(t) =>', isTs ? '(t: number) =>' : '(t) =>').replace('(now) =>', isTs ? '(now: number) =>' : '(now) =>') : '\n    return () => avatar.destroy();'}
+    if (!canvasRef.current) return;
+    return mountBot3D(canvasRef.current);
   }, []);
 
   return (
-    <div
-      ref={hostRef}
+    <canvas
+      ref={canvasRef}
       className={\`inline-block select-none \${className}\`}
       style={{ width: size, height: size }}
     />
@@ -280,41 +410,32 @@ export function BloubBot({ size = 240, className = '' }${propsType}) {
 }`
   }
 
-  return `<!-- Install: pnpm add open-bot-avatar -->
+  const tsEngine = sharedEngine
+    .replace('(t) =>', '(t: number) =>')
+    .replace('function mountBot3D(canvas)', 'function mountBot3D(canvas: HTMLCanvasElement)')
+    .replace('const onMove = (e)', 'const onMove = (e: PointerEvent)')
+    .replace('const draw = (now)', 'const draw = (now: number)')
+
+  return `<!-- Self-contained ${mat.toUpperCase()} Canvas Bot (no external dependencies)${opts.anim3d ? ` — preset: ${opts.anim3d}` : ''} -->
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { mountAvatar, type MountedAvatar } from 'open-bot-avatar/dom';${matImport ? `\n${matImport};` : ''}
 
 const props = withDefaults(defineProps<{ size?: number }>(), { size: 240 });
-const hostRef = ref<HTMLDivElement | null>(null);
-let avatar: MountedAvatar | null = null;
-let raf = 0;
+const canvasRef = ref<HTMLCanvasElement | null>(null);
+let destroy = () => {};
 
-const DEFINITION = ${defJson};
+${tsEngine}
 
 onMounted(() => {
-  if (!hostRef.value) return;
-  avatar = mountAvatar(hostRef.value, {
-    definition: DEFINITION,
-    color: '${geo.bodyFill}',
-    eyeColor: '${eyeColor}',
-    depth: ${depth},${viewLine ? `\n    view: { yaw: ${yaw}, pitch: ${pitch} },` : ''}
-    material: ${matValue},
-    mood: '${mood}',
-    followPointer: ${opts.followCursor},
-    reducedMotion: ${!opts.idleBreath && !opts.autoBlink},
-  });${opts.anim3d ? animLoop('  ', 'hostRef.value').replace('let raf = 0;\n  ', '').replace('(t) =>', '(t: number) =>').replace('(now) =>', '(now: number) =>').replace(/avatar\./g, 'avatar?.') : ''}
+  if (canvasRef.current) destroy = mountBot3D(canvasRef.current);
 });
 
-onBeforeUnmount(() => {
-  cancelAnimationFrame(raf);
-  avatar?.destroy();
-});
+onBeforeUnmount(() => destroy());
 </script>
 
 <template>
-  <div
-    ref="hostRef"
+  <canvas
+    ref="canvasRef"
     class="inline-block select-none"
     :style="{ width: \`\${props.size}px\`, height: \`\${props.size}px\` }"
   />

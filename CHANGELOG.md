@@ -40,7 +40,7 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - **3D, Glass & Fluffy materials (`studio3d`, `studio3dAdapter.ts`, `materials.ts`).**
-  Integrated `open-bot-avatar`'s volumetric 3D stacked-slice renderer and WebGL2
+  Integrated Pupil's volumetric 3D stacked-slice renderer and WebGL2
   `glass` and `fluffy` shaders into `BloubBot.vue` and `BotTile.vue`, supporting all 22
   built-in shapes and custom imported shapes.
 - **Direct 3D canvas rotation & depth control (`Customizer.vue`, `BloubBot.vue`).**
@@ -55,9 +55,9 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `--ink`, `--muted`, and `--line` automatically for dark backgrounds, and persists
   the choice in `localStorage`.
 - **3D & Material code/image export (`codeExport.ts`, `capture.ts`).** Updated HTML,
-  React JSX/TSX, and Vue 3 exports to emit `open-bot-avatar/dom` (`mountAvatar` +
-  `glass`/`fluffy` imports, `depth`, `view`, `mood`, and converted `AvatarDefinition`),
-  and updated PNG/GIF/MP4 capture to composite the 3D/WebGL2 canvas.
+  React JSX/TSX, and Vue 3 exports to emit self-contained `<canvas>` 3D/Glass/Fluffy
+  code (`mountBot3D`) with depth, view, mood, and dynamic eyes, and updated
+  PNG/GIF/MP4 capture to composite the 3D/WebGL2 canvas.
 - **Guided tour updates (`AppTour.vue`, `en`/`fr`/`ta`/`zh` locales).** Added
   **Materials & 3D Depth** and **Background Color** steps to the interactive tour.
 
